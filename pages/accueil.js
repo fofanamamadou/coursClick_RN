@@ -99,6 +99,14 @@ export default function Accueil() {
       >
         <MaterialIcons name="menu" size={24} color="#fff" />
       </TouchableOpacity>
+      {/* Bouton scan visage à droite */}
+      <TouchableOpacity
+        style={[styles.menuButton, { top: insets.top + 10, right: 20, left: undefined }]}
+        onPress={() => navigation.navigate('ScanFace')}
+        activeOpacity={0.7}
+      >
+        <MaterialIcons name="face" size={24} color="#fff" />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -128,6 +136,7 @@ const styles = StyleSheet.create({
   logoContainer: {
     alignItems: 'center',
     marginBottom: 30,
+    width: '100%',
   },
   logo: {
     height: screenHeight * 0.08,
@@ -140,6 +149,10 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontStyle: 'italic',
     marginTop: 10,
+    textAlign: 'center',
+    flexWrap: 'wrap',
+    width: '100%',
+    paddingHorizontal: 16,
   },
   buttonGrid: {
     flexDirection: 'row',

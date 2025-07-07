@@ -17,6 +17,7 @@ import ForgotPassword from './pages/forgotPassword';
 import AuthLoadingScreen from './pages/authLoading';
 import ConsulteEmploisTemps from './pages/consulteEmploisTemps';
 import CustomDrawer from './components/customDrawer';
+import ScanFace from './pages/scanFace';
 
 // Components
 import NetworkStatus from './components/NetworkStatus';
@@ -117,6 +118,7 @@ export default function App() {
             <Stack.Screen name="Login" component={LoginScreen} />
             <Stack.Screen name="forgotpassword" component={ForgotPassword} />
             <Stack.Screen name="Main" component={DrawerNavigation} />
+            <Stack.Screen name="ScanFace" component={ScanFace} />
           </Stack.Navigator>
         </NavigationContainer>
       </PaperProvider>
