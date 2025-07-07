@@ -10,6 +10,7 @@ import {
   ScrollView,
   Platform,
   Dimensions,
+  SafeAreaView,
 } from "react-native";
 import { launchImageLibrary } from 'react-native-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
@@ -291,163 +292,169 @@ export default function SignalerEvenement() {
   );
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Signaler un événement</Text>
-      </View>
-      <View style={styles.content}>
-        <Text style={styles.title}>Signaler un événement</Text>
-
-        <View style={styles.switchContainer}>
-          <TouchableOpacity
-            onPress={() => setType("absence")}
-            style={[styles.switchButton, type === "absence" && styles.active]}
-          >
-            <Text style={[styles.switchText, type === "absence" && styles.activeText]}>
-              Absence
-            </Text>
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
           </TouchableOpacity>
-          <TouchableOpacity
-            onPress={() => setType("retard")}
-            style={[styles.switchButton, type === "retard" && styles.active]}
-          >
-            <Text style={[styles.switchText, type === "retard" && styles.activeText]}>
-              Retard
-            </Text>
-          </TouchableOpacity>
+          <Text style={styles.headerTitle}>Signaler un événement</Text>
         </View>
+        <View style={styles.content}>
+          <Text style={styles.title}>Signaler un événement</Text>
 
-        <View style={styles.formGroup}>
-          <Text style={styles.label}>Motif</Text>
-          <TextInput
-            style={[styles.input, errors.motif && styles.inputError]}
-            placeholder="Entrez le motif"
-            value={motif}
-            onChangeText={setMotif}
-            multiline
-          />
-          {errors.motif && <Text style={styles.errorText}>{errors.motif}</Text>}
-        </View>
-
-        {type === "absence" ? (
-          <>
-            <DateSelector
-              label="Date de début"
-              value={dateDebut}
-              onPress={() => setShowDateDebutPicker(true)}
-              error={errors.dateDebut}
-              icon="event"
-            />
-
-            <DateSelector
-              label="Date de fin"
-              value={dateFin}
-              onPress={() => setShowDateFinPicker(true)}
-              error={errors.dateFin}
-              icon="event"
-            />
-
-            <TouchableOpacity style={styles.docButton} onPress={pickDocument}>
-              <MaterialIcons name="attach-file" size={24} color="#fff" />
-              <Text style={styles.docButtonText}>
-                {justificationDoc ? 
-                  `Document sélectionné: ${justificationDoc.name}` : 
-                  "Ajouter un justificatif"
-                }
+          <View style={styles.switchContainer}>
+            <TouchableOpacity
+              onPress={() => setType("absence")}
+              style={[styles.switchButton, type === "absence" && styles.active]}
+            >
+              <Text style={[styles.switchText, type === "absence" && styles.activeText]}>
+                Absence
               </Text>
-              {justificationDoc && (
-                <Text style={styles.docInfoText}>
-                  Taille: {justificationDoc.size ? `${Math.round(justificationDoc.size / 1024)} KB` : 'N/A'}
-                </Text>
-              )}
             </TouchableOpacity>
-          </>
-        ) : (
-          <>
-            <TimeSelector
-              label="Heure de début"
-              value={heureDebut}
-              onPress={() => setShowTimeDebutPicker(true)}
-              error={errors.heureDebut}
-              icon="schedule"
-            />
+            <TouchableOpacity
+              onPress={() => setType("retard")}
+              style={[styles.switchButton, type === "retard" && styles.active]}
+            >
+              <Text style={[styles.switchText, type === "retard" && styles.activeText]}>
+                Retard
+              </Text>
+            </TouchableOpacity>
+          </View>
 
-            <TimeSelector
-              label="Heure de fin"
-              value={heureFin}
-              onPress={() => setShowTimeFinPicker(true)}
-              error={errors.heureFin}
-              icon="schedule"
+          <View style={styles.formGroup}>
+            <Text style={styles.label}>Motif</Text>
+            <TextInput
+              style={[styles.input, errors.motif && styles.inputError]}
+              placeholder="Entrez le motif"
+              value={motif}
+              onChangeText={setMotif}
+              multiline
             />
-          </>
-        )}
+            {errors.motif && <Text style={styles.errorText}>{errors.motif}</Text>}
+          </View>
 
-        <TouchableOpacity
-          style={[styles.submitButton, loading && styles.submitButtonDisabled]}
-          onPress={handleSubmit}
-          disabled={loading}
-        >
-          {loading ? (
-            <ActivityIndicator color="#fff" />
+          {type === "absence" ? (
+            <>
+              <DateSelector
+                label="Date de début"
+                value={dateDebut}
+                onPress={() => setShowDateDebutPicker(true)}
+                error={errors.dateDebut}
+                icon="event"
+              />
+
+              <DateSelector
+                label="Date de fin"
+                value={dateFin}
+                onPress={() => setShowDateFinPicker(true)}
+                error={errors.dateFin}
+                icon="event"
+              />
+
+              <TouchableOpacity style={styles.docButton} onPress={pickDocument}>
+                <MaterialIcons name="attach-file" size={24} color="#fff" />
+                <Text style={styles.docButtonText}>
+                  {justificationDoc ? 
+                    `Document sélectionné: ${justificationDoc.name}` : 
+                    "Ajouter un justificatif"
+                  }
+                </Text>
+                {justificationDoc && (
+                  <Text style={styles.docInfoText}>
+                    Taille: {justificationDoc.size ? `${Math.round(justificationDoc.size / 1024)} KB` : 'N/A'}
+                  </Text>
+                )}
+              </TouchableOpacity>
+            </>
           ) : (
             <>
-              <MaterialIcons name="send" size={24} color="#fff" />
-              <Text style={styles.submitText}>Soumettre</Text>
+              <TimeSelector
+                label="Heure de début"
+                value={heureDebut}
+                onPress={() => setShowTimeDebutPicker(true)}
+                error={errors.heureDebut}
+                icon="schedule"
+              />
+
+              <TimeSelector
+                label="Heure de fin"
+                value={heureFin}
+                onPress={() => setShowTimeFinPicker(true)}
+                error={errors.heureFin}
+                icon="schedule"
+              />
             </>
           )}
-        </TouchableOpacity>
-      </View>
 
-      {/* Sélecteurs de date et heure */}
-      {showDateDebutPicker && (
-        <DateTimePicker
-          value={selectedDateDebut}
-          mode="date"
-          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-          onChange={onDateDebutChange}
-          maximumDate={new Date(2030, 11, 31)}
-          minimumDate={new Date(2020, 0, 1)}
-        />
-      )}
+          <TouchableOpacity
+            style={[styles.submitButton, loading && styles.submitButtonDisabled]}
+            onPress={handleSubmit}
+            disabled={loading}
+          >
+            {loading ? (
+              <ActivityIndicator color="#fff" />
+            ) : (
+              <>
+                <MaterialIcons name="send" size={24} color="#fff" />
+                <Text style={styles.submitText}>Soumettre</Text>
+              </>
+            )}
+          </TouchableOpacity>
+        </View>
 
-      {showDateFinPicker && (
-        <DateTimePicker
-          value={selectedDateFin}
-          mode="date"
-          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-          onChange={onDateFinChange}
-          maximumDate={new Date(2030, 11, 31)}
-          minimumDate={new Date(2020, 0, 1)}
-        />
-      )}
+        {/* Sélecteurs de date et heure */}
+        {showDateDebutPicker && (
+          <DateTimePicker
+            value={selectedDateDebut}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={onDateDebutChange}
+            maximumDate={new Date(2030, 11, 31)}
+            minimumDate={new Date(2020, 0, 1)}
+          />
+        )}
 
-      {showTimeDebutPicker && (
-        <DateTimePicker
-          value={selectedTimeDebut}
-          mode="time"
-          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-          onChange={onTimeDebutChange}
-          is24Hour={true}
-        />
-      )}
+        {showDateFinPicker && (
+          <DateTimePicker
+            value={selectedDateFin}
+            mode="date"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={onDateFinChange}
+            maximumDate={new Date(2030, 11, 31)}
+            minimumDate={new Date(2020, 0, 1)}
+          />
+        )}
 
-      {showTimeFinPicker && (
-        <DateTimePicker
-          value={selectedTimeFin}
-          mode="time"
-          display={Platform.OS === 'ios' ? 'spinner' : 'default'}
-          onChange={onTimeFinChange}
-          is24Hour={true}
-        />
-      )}
-    </ScrollView>
+        {showTimeDebutPicker && (
+          <DateTimePicker
+            value={selectedTimeDebut}
+            mode="time"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={onTimeDebutChange}
+            is24Hour={true}
+          />
+        )}
+
+        {showTimeFinPicker && (
+          <DateTimePicker
+            value={selectedTimeFin}
+            mode="time"
+            display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            onChange={onTimeFinChange}
+            is24Hour={true}
+          />
+        )}
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#001b48',
+  },
   container: {
     flex: 1,
     backgroundColor: '#001b48',

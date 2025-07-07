@@ -8,6 +8,7 @@ import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import RetryButton from '../components/RetryButton';
 import { useNavigation } from '@react-navigation/native';
+import { SafeAreaView } from 'react-native';
 
 import {
   View,
@@ -16,7 +17,6 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
-  SafeAreaView,
   Dimensions,
   Alert,
   RefreshControl,
@@ -198,40 +198,46 @@ export default function Planning() {
   );
 
   return (
-    <SafeAreaView style={styles.container}>
-      <View style={styles.titleContainer}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
-        </TouchableOpacity>
-        <Text style={styles.title}>Planning</Text>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <View style={styles.titleContainer}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
+          </TouchableOpacity>
+          <Text style={styles.title}>Planning</Text>
+        </View>
+        {loading ? (
+          <LoadingState />
+        ) : error ? (
+          <ErrorState />
+        ) : plannings.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <FlatList
+            data={plannings}
+            renderItem={renderItem}
+            keyExtractor={(item) => item.id.toString()}
+            contentContainerStyle={styles.listContainer}
+            refreshControl={
+              <RefreshControl
+                refreshing={refreshing}
+                onRefresh={onRefresh}
+                colors={['#4cc6f1']}
+                tintColor="#4cc6f1"
+              />
+            }
+          />
+        )}
       </View>
-      {loading ? (
-        <LoadingState />
-      ) : error ? (
-        <ErrorState />
-      ) : plannings.length === 0 ? (
-        <EmptyState />
-      ) : (
-        <FlatList
-          data={plannings}
-          renderItem={renderItem}
-          keyExtractor={(item) => item.id.toString()}
-          contentContainerStyle={styles.listContainer}
-          refreshControl={
-            <RefreshControl
-              refreshing={refreshing}
-              onRefresh={onRefresh}
-              colors={['#4cc6f1']}
-              tintColor="#4cc6f1"
-            />
-          }
-        />
-      )}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#001b48',
+  },
   container: {
     flex: 1,
     backgroundColor: '#001b48',

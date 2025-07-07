@@ -7,6 +7,7 @@ import {
   Dimensions,
   Animated,
   TouchableOpacity,
+  SafeAreaView,
 } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
@@ -35,72 +36,78 @@ export default function Welcome() {
   }, []);
 
   return (
-    <View style={styles.container}>
-      <Animated.View 
-        style={[
-          styles.content,
-          {
-            opacity: fadeAnim,
-            transform: [{ translateY: slideAnim }]
-          }
-        ]}
-      >
-        <Image 
-          source={require('../assets/logo_FLI_On_blue.png')} 
-          style={styles.logo}
-        />
-        
-        <View style={styles.welcomeTextContainer}>
-          <Text style={styles.welcomeText}>Bienvenue sur</Text>
-          <Text style={styles.appName}>FLI App Mobile</Text>
-          <Text style={styles.slogan} numberOfLines={2} adjustsFontSizeToFit>
-            Your Face, Your Badge
-          </Text>
-        </View>
-
-        <View style={styles.featuresContainer}>
-          <View style={styles.featureItem}>
-            <MaterialIcons name="face" size={28} color="#00FFFF" />
-            <Text style={styles.featureText}>Reconnaissance faciale</Text>
-          </View>
-          <View style={styles.featureItem}>
-            <MaterialIcons name="schedule" size={28} color="#00FFFF" />
-            <Text style={styles.featureText}>Gestion des présences</Text>
-          </View>
-          <View style={styles.featureItem}>
-            <MaterialIcons name="event" size={28} color="#00FFFF" />
-            <Text style={styles.featureText}>Planning en temps réel</Text>
-          </View>
-        </View>
-
-        <TouchableOpacity 
-          style={styles.startButton}
-          onPress={() => {
-            navigation.navigate('Login');
-          }}
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <Animated.View 
+          style={[
+            styles.content,
+            {
+              opacity: fadeAnim,
+              transform: [{ translateY: slideAnim }]
+            }
+          ]}
         >
-          <Text style={styles.startButtonText}>Commencer</Text>
-          <MaterialIcons name="arrow-forward" size={28} color="#001b48" />
-        </TouchableOpacity>
-      </Animated.View>
+          <Image 
+            source={require('../assets/logo_FLI_On_blue.png')} 
+            style={styles.logo}
+          />
+          
+          <View style={styles.welcomeTextContainer}>
+            <Text style={styles.welcomeText}>Bienvenue sur</Text>
+            <Text style={styles.appName}>FLI App Mobile</Text>
+            <Text style={styles.slogan} numberOfLines={2} adjustsFontSizeToFit>
+              Your Face, Your Badge
+            </Text>
+          </View>
 
-      <Animated.View 
-        style={[
-          styles.bottomDecoration,
-          {
-            opacity: fadeAnim
-          }
-        ]}
-      >
-        <View style={styles.circle} />
-        <View style={[styles.circle, styles.circle2]} />
-        <View style={[styles.circle, styles.circle3]} />
-      </Animated.View>
-    </View>
+          <View style={styles.featuresContainer}>
+            <View style={styles.featureItem}>
+              <MaterialIcons name="face" size={28} color="#00FFFF" />
+              <Text style={styles.featureText}>Reconnaissance faciale</Text>
+            </View>
+            <View style={styles.featureItem}>
+              <MaterialIcons name="schedule" size={28} color="#00FFFF" />
+              <Text style={styles.featureText}>Gestion des présences</Text>
+            </View>
+            <View style={styles.featureItem}>
+              <MaterialIcons name="event" size={28} color="#00FFFF" />
+              <Text style={styles.featureText}>Planning en temps réel</Text>
+            </View>
+          </View>
+
+          <TouchableOpacity 
+            style={styles.startButton}
+            onPress={() => {
+              navigation.navigate('Login');
+            }}
+          >
+            <Text style={styles.startButtonText}>Commencer</Text>
+            <MaterialIcons name="arrow-forward" size={28} color="#001b48" />
+          </TouchableOpacity>
+        </Animated.View>
+
+        <Animated.View 
+          style={[
+            styles.bottomDecoration,
+            {
+              opacity: fadeAnim
+            }
+          ]}
+        >
+          <View style={styles.circle} />
+          <View style={[styles.circle, styles.circle2]} />
+          <View style={[styles.circle, styles.circle3]} />
+        </Animated.View>
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#001b48',
+  },
   container: {
     flex: 1,
     backgroundColor: '#001b48',

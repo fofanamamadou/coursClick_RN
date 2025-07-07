@@ -10,7 +10,8 @@ import {
   Image,
   Animated,
   Easing,
-  Dimensions
+  Dimensions,
+  SafeAreaView
 } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
@@ -128,38 +129,35 @@ export default function ConsulterPresence({ navigation: navigationProp }) {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
-        </TouchableOpacity>
-        <Text style={styles.title}>Liste de Présence</Text>
-        <View style={styles.dateContainer}>
-          <Text style={styles.dateDay}>{date.toLocaleDateString('fr-FR', { weekday: 'long' })}</Text>
-          <Text style={styles.date}>{date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
+          </TouchableOpacity>
+          <Text style={styles.title}>Liste de Présence</Text>
+          <View style={styles.dateContainer}>
+            <Text style={styles.dateDay}>{date.toLocaleDateString('fr-FR', { weekday: 'long' })}</Text>
+            <Text style={styles.date}>{date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
+          </View>
         </View>
+        <FlatList
+          data={presences}
+          renderItem={renderItem}
+          keyExtractor={item => item.id.toString()}
+          contentContainerStyle={styles.listContent}
+          showsVerticalScrollIndicator={false}
+        />
       </View>
-
-      <FlatList
-        data={presences}
-        renderItem={renderItem}
-        keyExtractor={item => item.id.toString()}
-        contentContainerStyle={styles.listContent}
-        showsVerticalScrollIndicator={false}
-      />
-
-      {/* <TouchableOpacity 
-        style={styles.exportButton} 
-        onPress={handleExportPDF}
-        activeOpacity={0.8}
-      >
-        <Text style={styles.exportText}>📑 Exporter le rapport</Text>
-      </TouchableOpacity> */}
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#001b48',
+  },
   container: {
     flex: 1,
     backgroundColor: '#001b48',

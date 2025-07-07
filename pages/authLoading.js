@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { View, ActivityIndicator, StyleSheet } from 'react-native';
+import { View, ActivityIndicator, StyleSheet, SafeAreaView } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function AuthLoadingScreen({ navigation }) {
@@ -30,17 +30,22 @@ export default function AuthLoadingScreen({ navigation }) {
   };
 
   return (
-    <View style={styles.container}>
-      <ActivityIndicator size="large" color="#4cc6f1" />
-    </View>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <ActivityIndicator size="large" color="#4cc6f1" />
+      </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#001b48',
+  },
   container: {
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: '#001b48',
   },
 });

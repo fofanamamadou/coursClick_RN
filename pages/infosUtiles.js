@@ -8,6 +8,7 @@ import {
   Linking,
   Alert,
   Dimensions,
+  SafeAreaView,
 } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { useNavigation } from '@react-navigation/native';
@@ -99,27 +100,31 @@ export default function InfosUtiles() {
   );
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
-        </TouchableOpacity>
-        <MaterialIcons name="info" size={32} color="#4cc6f1" style={{ marginLeft: 8 }} />
-        <Text style={styles.headerTitle}>Informations Utiles</Text>
-      </View>
-      
-      <View style={styles.content}>
-        {sections.map(renderSection)}
-      </View>
-
-      <View style={styles.versionInfo}>
-        <Text style={styles.versionText}>Version de l'application : 1.0.0</Text>
-      </View>
-    </ScrollView>
+    <SafeAreaView style={styles.safeArea}>
+      <ScrollView style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
+          </TouchableOpacity>
+          <MaterialIcons name="info" size={32} color="#4cc6f1" style={{ marginLeft: 8 }} />
+          <Text style={styles.headerTitle}>Informations Utiles</Text>
+        </View>
+        <View style={styles.content}>
+          {sections.map(renderSection)}
+        </View>
+        <View style={styles.versionInfo}>
+          <Text style={styles.versionText}>Version de l'application : 1.0.0</Text>
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#001b48',
+  },
   container: {
     flex: 1,
     backgroundColor: '#001b48',

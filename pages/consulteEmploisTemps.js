@@ -11,7 +11,8 @@ import {
   Image,
   ScrollView,
   Dimensions,
-  Alert
+  Alert,
+  SafeAreaView
 } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from './axiosInstance';
@@ -244,40 +245,44 @@ export default function ConsulteEmploisTemps({ navigation: navigationProp }) {
   );
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()}>
-          <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
-        </TouchableOpacity>
-        <MaterialIcons name="calendar-today" size={28} color="#4cc6f1" style={{ marginLeft: 8 }} />
-        <Text style={styles.headerTitle}>Emploi du Temps</Text>
-        <TouchableOpacity style={styles.refreshButton} onPress={refreshSchedule}>
-          <MaterialIcons name="refresh" size={24} color="#fff" />
-        </TouchableOpacity>
+    <SafeAreaView style={styles.safeArea}>
+      <View style={styles.container}>
+        <View style={styles.header}>
+          <TouchableOpacity onPress={() => navigation.goBack()}>
+            <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
+          </TouchableOpacity>
+          <MaterialIcons name="calendar-today" size={28} color="#4cc6f1" style={{ marginLeft: 8 }} />
+          <Text style={styles.headerTitle}>Emploi du Temps</Text>
+          <TouchableOpacity style={styles.refreshButton} onPress={refreshSchedule}>
+            <MaterialIcons name="refresh" size={24} color="#fff" />
+          </TouchableOpacity>
+        </View>
+        <View style={styles.daySelector}>
+          {days.map(renderDayButton)}
+        </View>
+        {loading ? (
+          <LoadingState />
+        ) : scheduleData.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <FlatList
+            data={scheduleData}
+            renderItem={renderScheduleItem}
+            keyExtractor={(item, index) => index.toString()}
+            contentContainerStyle={styles.listContainer}
+            showsVerticalScrollIndicator={false}
+          />
+        )}
       </View>
-
-      <View style={styles.daySelector}>
-        {days.map(renderDayButton)}
-      </View>
-
-      {loading ? (
-        <LoadingState />
-      ) : scheduleData.length === 0 ? (
-        <EmptyState />
-      ) : (
-        <FlatList
-          data={scheduleData}
-          renderItem={renderScheduleItem}
-          keyExtractor={(item, index) => index.toString()}
-          contentContainerStyle={styles.listContainer}
-          showsVerticalScrollIndicator={false}
-        />
-      )}
-    </View>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+  safeArea: {
+    flex: 1,
+    backgroundColor: '#001b48',
+  },
   container: {
     flex: 1,
     backgroundColor: '#001b48',
