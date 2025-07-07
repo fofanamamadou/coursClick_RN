@@ -12,10 +12,13 @@ import {
   Easing,
   Dimensions
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-export default function ConsulterPresence({ navigation }) {
+export default function ConsulterPresence({ navigation: navigationProp }) {
+  const navigation = navigationProp || useNavigation();
   const [presences, setPresences] = useState([]);
   const [loading, setLoading] = useState(true);
   const [date] = useState(new Date());
@@ -127,6 +130,9 @@ export default function ConsulterPresence({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
+        </TouchableOpacity>
         <Text style={styles.title}>Liste de Présence</Text>
         <View style={styles.dateContainer}>
           <Text style={styles.dateDay}>{date.toLocaleDateString('fr-FR', { weekday: 'long' })}</Text>

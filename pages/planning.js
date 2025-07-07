@@ -7,6 +7,7 @@ import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import RetryButton from '../components/RetryButton';
+import { useNavigation } from '@react-navigation/native';
 
 import {
   View,
@@ -18,10 +19,18 @@ import {
   SafeAreaView,
   Dimensions,
   Alert,
-  RefreshControl
+  RefreshControl,
+  ScrollView
 } from "react-native";
 
 const { width, height } = Dimensions.get("window"); //Recuperer les dimensions
+
+// Fonctions de calcul responsive
+const getResponsiveSize = (size) => Math.max(size, width * 0.04);
+const getResponsiveHeight = (size) => Math.max(size, height * 0.06);
+const getResponsivePadding = (size) => Math.max(size, width * 0.05);
+const getResponsiveMargin = (size) => Math.max(size, height * 0.02);
+
 export default function Planning() {
   const [plannings, setPlannings] = useState([]);
   //Animation  
@@ -29,6 +38,7 @@ export default function Planning() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [refreshing, setRefreshing] = useState(false);
+  const navigation = useNavigation();
 
   
 
@@ -190,8 +200,10 @@ export default function Planning() {
   return (
     <SafeAreaView style={styles.container}>
       <View style={styles.titleContainer}>
-        <MaterialCommunityIcons name="calendar-month" size={28} color="#4cc6f1" />
-        <Text style={styles.title}> Planning des Cours</Text>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
+        </TouchableOpacity>
+        <Text style={styles.title}>Planning</Text>
       </View>
       {loading ? (
         <LoadingState />

@@ -15,10 +15,12 @@ import { launchImageLibrary } from 'react-native-image-picker';
 import DateTimePicker from '@react-native-community/datetimepicker';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import axios from "./axiosInstance";
+import { useNavigation } from '@react-navigation/native';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 export default function SignalerEvenement() {
+  const navigation = useNavigation();
   const [type, setType] = useState("absence");
   const [motif, setMotif] = useState("");
   const [dateDebut, setDateDebut] = useState("");
@@ -290,6 +292,12 @@ export default function SignalerEvenement() {
 
   return (
     <ScrollView style={styles.container}>
+      <View style={styles.header}>
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
+        </TouchableOpacity>
+        <Text style={styles.headerTitle}>Signaler un événement</Text>
+      </View>
       <View style={styles.content}>
         <Text style={styles.title}>Signaler un événement</Text>
 
@@ -443,6 +451,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: '#001b48',
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 10,
+  },
+  headerTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#4cc6f1',
+    marginLeft: 10,
   },
   content: {
     padding: 40,

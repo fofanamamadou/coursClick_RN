@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useContext } from "react";
 import {
   View,
   Text,
@@ -11,20 +11,23 @@ import {
   Platform,
   Dimensions,
   Alert,
-  SafeAreaView
+  SafeAreaView,
+  ActivityIndicator
 } from "react-native";
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Feather from 'react-native-vector-icons/Feather';
 import axios from "./axiosInstance";
-import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useAuth } from "../contexts/AuthContext"; // Importer useAuth
 import { useNavigation } from "@react-navigation/native";
 
 // Obtenir les dimensions de l'écran
 const { width, height } = Dimensions.get("window");
 
 const LoginScreen = () => {
+  const { login } = useAuth(); // Utiliser le hook useAuth
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false); // Ajouter un état de chargement
   const navigation = useNavigation();
 
   const handleLogin = async () => {
@@ -34,33 +37,34 @@ const LoginScreen = () => {
     if (!credentials.password) return Alert.alert("Erreur", "Veuillez saisir votre mot de passe !");
     if (!emailFormat.test(credentials.email)) return Alert.alert("Erreur", "Format d'email invalide.");
 
+    setIsLoading(true); // Activer le chargement
+
     try {
       const response = await axios.post("token/", {
         email: credentials.email,
         password: credentials.password,
       });
 
-      await AsyncStorage.setItem("access_token", response.data.access);
-      await AsyncStorage.setItem("refresh_token", response.data.refresh);
+      // Appeler la fonction login du contexte avec les tokens
+      await login(response.data);
 
       Alert.alert("Succès", "Connexion réussie !");
-      navigation.replace("Main");
+      // La redirection est maintenant gérée par le AuthContext
+
     } catch (error) {
       console.log(error);
       
-      // Gestion spécifique des erreurs de réseau
       if (error.isNetworkError) {
         Alert.alert("Erreur de connexion", error.message);
-        return;
-      }
-      
-      if (error.response && error.response.status === 401) {
+      } else if (error.response && error.response.status === 401) {
         Alert.alert("Erreur", "Identifiants incorrects.");
       } else if (error.response && error.response.status === 500) {
         Alert.alert("Erreur", "Problème avec le serveur. Veuillez réessayer plus tard.");
       } else {
         Alert.alert("Erreur", "Une erreur est survenue. Veuillez réessayer.");
       }
+    } finally {
+      setIsLoading(false); // Désactiver le chargement
     }
   };
 
@@ -72,13 +76,13 @@ const LoginScreen = () => {
       >
         <ScrollView contentContainerStyle={styles.scrollContainer} keyboardShouldPersistTaps="handled">
           <Image source={require("../assets/logo_FLI_On_blue.png")} style={styles.logo} />
-          <Text style={styles.headerText}>Connectez vous à votre compte FLI</Text>
+          <Text style={styles.headerText}>Connectez-vous à votre compte FLI</Text>
 
           {/* Champ Email */}
           <View style={styles.inputWrapper}>
             <Text style={styles.label}>Email</Text>
             <View style={styles.inputContainer}>
-              <MaterialIcons name="email" size={20} color="#4cc6f1" style={styles.inputIcon} />
+              <MaterialIcons name="email" size={24} color="#4cc6f1" style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="example@gmail.com"
@@ -87,6 +91,7 @@ const LoginScreen = () => {
                 onChangeText={(text) => setCredentials({ ...credentials, email: text })}
                 keyboardType="email-address"
                 autoCapitalize="none"
+                editable={!isLoading} // Désactiver pendant le chargement
               />
             </View>
           </View>
@@ -95,7 +100,7 @@ const LoginScreen = () => {
           <View style={styles.inputWrapper}>
             <Text style={styles.label}>Mot de passe</Text>
             <View style={styles.inputContainer}>
-              <Feather name="lock" size={20} color="#4cc6f1" style={styles.inputIcon} />
+              <Feather name="lock" size={24} color="#4cc6f1" style={styles.inputIcon} />
               <TextInput
                 style={styles.input}
                 placeholder="Mot de passe"
@@ -103,22 +108,30 @@ const LoginScreen = () => {
                 secureTextEntry={!showPassword}
                 value={credentials.password}
                 onChangeText={(text) => setCredentials({ ...credentials, password: text })}
+                editable={!isLoading} // Désactiver pendant le chargement
               />
               <TouchableOpacity
                 onPress={() => setShowPassword(!showPassword)}
                 style={styles.eyeButton}
+                disabled={isLoading} // Désactiver pendant le chargement
               >
-                <Feather name={showPassword ? "eye" : "eye-off"} size={16} color="#4cc6f1" />
+                <Feather name={showPassword ? "eye" : "eye-off"} size={20} color="#4cc6f1" />
               </TouchableOpacity>
             </View>
           </View>
 
-          <TouchableOpacity style={styles.button} onPress={handleLogin}>
-            <Text style={styles.buttonText}>Se connecter</Text>
+          <TouchableOpacity style={[styles.button, isLoading && styles.buttonDisabled]} onPress={handleLogin} activeOpacity={0.8} disabled={isLoading}>
+            {isLoading ? (
+              <ActivityIndicator size="small" color="#001b48" />
+            ) : (
+              <Text style={styles.buttonText}>Se connecter</Text>
+            )}
           </TouchableOpacity>
 
           <TouchableOpacity onPress={() => navigation.navigate("forgotpassword")}
             style={styles.forgotButton}
+            activeOpacity={0.7}
+            disabled={isLoading}
           >
             <Text style={styles.forgotText}>
               Mot de passe oublié ? <Text style={styles.reset}>Réinitialiser</Text>
@@ -132,7 +145,7 @@ const LoginScreen = () => {
 
 export default LoginScreen;
 
-// STYLE RESPONSIVE
+// STYLE RESPONSIVE AMÉLIORÉ
 const styles = StyleSheet.create({
   container: {
     flex: 1,
@@ -142,93 +155,101 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 40,
+    padding: 50,
   },
   logo: {
-    width: width * 0.4,
-    height: width * 0.4,
+    width: width * 0.45,
+    height: width * 0.45,
     resizeMode: "contain",
-    marginBottom: 30,
+    marginBottom: 40,
   },
   headerText: {
-    fontSize: 20,
+    fontSize: 22,
     color: '#4cc6f1',
-    marginBottom: 30,
+    marginBottom: 40,
     textAlign: "center",
     fontWeight: "bold",
     letterSpacing: 0.5,
+    lineHeight: 28,
   },
   inputWrapper: {
     width: "100%",
-    marginBottom: 25,
+    marginBottom: 30,
   },
   label: {
     color: '#fff',
-    marginBottom: 8,
-    fontSize: 16,
-    fontWeight: "500",
-    marginLeft: 5,
+    marginBottom: 12,
+    fontSize: 18,
+    fontWeight: "600",
+    marginLeft: 8,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#f5f7fa',
-    borderRadius: 30,
-    paddingHorizontal: 20,
-    paddingVertical: 2,
+    backgroundColor: '#f8f9fa',
+    borderRadius: 16,
+    paddingHorizontal: 24,
+    paddingVertical: 4,
     borderWidth: 2,
     borderColor: '#4cc6f1',
+    minHeight: 60,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.15,
+    shadowRadius: 6,
+    elevation: 3,
   },
   inputIcon: {
-    marginRight: 10,
+    marginRight: 16,
   },
   input: {
     flex: 1,
     backgroundColor: 'transparent',
     borderWidth: 0,
-    fontSize: 16,
+    fontSize: 18,
     color: '#001b48',
-    paddingVertical: 15,
+    paddingVertical: 18,
     paddingHorizontal: 0,
   },
   eyeButton: {
-    padding: 5,
+    padding: 8,
+    borderRadius: 8,
   },
   button: {
     width: "100%",
     backgroundColor: '#00CFFF',
-    paddingVertical: 18,
-    borderRadius: 30,
+    paddingVertical: 20,
+    borderRadius: 16,
     alignItems: "center",
-    marginVertical: 25,
+    marginVertical: 30,
+    minHeight: 60,
     shadowColor: '#4cc6f1',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.3,
-    shadowRadius: 8,
-    elevation: 5,
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.4,
+    shadowRadius: 12,
+    elevation: 8,
   },
   buttonText: {
     color: '#001b48',
-    fontSize: 20,
+    fontSize: 22,
     fontWeight: "bold",
     letterSpacing: 0.5,
   },
   forgotButton: {
     alignSelf: 'center',
-    marginTop: -10,
+    marginTop: -15,
+    paddingVertical: 10,
+    paddingHorizontal: 20,
   },
   forgotText: {
     color: '#fff',
-    fontSize: 14,
+    fontSize: 16,
     textAlign: "center",
+    lineHeight: 22,
   },
   reset: {
     color: '#00CFFF',
     textDecorationLine: "underline",
+    fontWeight: "600",
   },
 });

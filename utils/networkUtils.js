@@ -1,5 +1,4 @@
 import NetInfo from '@react-native-community/netinfo';
-import { Alert } from 'react-native';
 
 // État global de la connectivité
 let isConnected = true;
@@ -23,18 +22,9 @@ export const initializeNetworkMonitoring = () => {
     isConnected = state.isConnected;
     connectionType = state.type;
 
-    // Notifier les changements
+    // Notifier les changements si l'état de connexion a changé
     if (wasConnected !== isConnected) {
       notifyListeners();
-      
-      // Afficher une alerte si la connexion est perdue
-      if (!isConnected) {
-        Alert.alert(
-          'Connexion perdue',
-          'Vérifiez votre connexion internet et réessayez.',
-          [{ text: 'OK' }]
-        );
-      }
     }
   });
 

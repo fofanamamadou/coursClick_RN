@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as NavigationService from '../navigation/NavigationService';
 import { checkConnectivityBeforeRequest, getNetworkErrorMessage } from '../utils/networkUtils';
 
-const BASE_URL = "http://192.168.1.15:8000/api/v1/";
+const BASE_URL = "http://192.168.1.8:8000/api/v1/";
 
 const axiosInstance = axios.create({
   baseURL: BASE_URL,

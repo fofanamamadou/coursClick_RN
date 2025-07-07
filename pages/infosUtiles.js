@@ -10,10 +10,12 @@ import {
   Dimensions,
 } from 'react-native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import { useNavigation } from '@react-navigation/native';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 export default function InfosUtiles() {
+  const navigation = useNavigation();
   const sections = [
     {
       title: "Signalement d'absence ou retard",
@@ -99,7 +101,10 @@ export default function InfosUtiles() {
   return (
     <ScrollView style={styles.container}>
       <View style={styles.header}>
-        <MaterialIcons name="info" size={32} color="#4cc6f1" />
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
+        </TouchableOpacity>
+        <MaterialIcons name="info" size={32} color="#4cc6f1" style={{ marginLeft: 8 }} />
         <Text style={styles.headerTitle}>Informations Utiles</Text>
       </View>
       

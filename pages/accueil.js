@@ -1,6 +1,7 @@
 import React from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, Image, SafeAreaView, ScrollView, Alert, Dimensions } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 
@@ -8,6 +9,7 @@ const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 export default function Accueil() {
   const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
 
   const handleButtonPress = (screenName, buttonName) => {
     try {
@@ -20,17 +22,6 @@ export default function Accueil() {
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
-        {/* Header avec menu */}
-        <View style={styles.header}>
-          <TouchableOpacity 
-            style={styles.menuButton}
-            onPress={() => navigation.openDrawer()}
-            activeOpacity={0.7}
-          >
-            <MaterialIcons name="menu" size={24} color="#fff" />
-          </TouchableOpacity>
-        </View>
-
         {/* Logo et titre */}
         <View style={styles.logoContainer}>
           <Image 
@@ -41,12 +32,6 @@ export default function Accueil() {
           />
           <Text style={styles.slogan}>Your Face, Your Badge</Text>
         </View>
-
-        {/* Alerte phishing
-        <View style={styles.alertBox}>
-          <Text style={styles.alertTitle}>⚠️ ALERTE PHISHING</Text>
-          <Text style={styles.alertText}>Ne communiquez jamais vos identifiants (email, mot de passe) !</Text>
-        </View> */}
 
         {/* Boutons carrés */}
         <View style={styles.buttonGrid}>
@@ -105,6 +90,15 @@ export default function Accueil() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* Bouton de menu flottant */}
+      <TouchableOpacity 
+        style={[styles.menuButton, { top: insets.top + 10, left: 20 }]} 
+        onPress={() => navigation.openDrawer()}
+        activeOpacity={0.7}
+      >
+        <MaterialIcons name="menu" size={24} color="#fff" />
+      </TouchableOpacity>
     </SafeAreaView>
   );
 }
@@ -114,28 +108,26 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#001b48',
   },
-  header: {
-    width: '100%',
-    height: 60,
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: 20,
-    paddingVertical: 10,
-    borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.1)',
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'flex-start',
+    paddingTop: 80, 
+    paddingBottom: 20,
   },
   menuButton: {
+    position: 'absolute',
+    zIndex: 10, 
     padding: 10,
-    borderRadius: 8,
-    backgroundColor: 'rgba(255,255,255,0.1)',
+    borderRadius: 22, 
+    backgroundColor: 'rgba(0, 0, 0, 0.3)',
     justifyContent: 'center',
     alignItems: 'center',
-    minWidth: 44,
-    minHeight: 44,
+    width: 44,
+    height: 44,
   },
   logoContainer: {
     alignItems: 'center',
-    marginVertical: 30,
+    marginBottom: 30,
   },
   logo: {
     height: screenHeight * 0.08,
@@ -148,22 +140,6 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontStyle: 'italic',
     marginTop: 10,
-  },
-  alertBox: {
-    backgroundColor: '#00bfff',
-    borderRadius: 10,
-    padding: 15,
-    marginVertical: 15,
-    width: '90%',
-  },
-  alertTitle: {
-    fontWeight: 'bold',
-    color: '#fff',
-    fontSize: 16,
-  },
-  alertText: {
-    color: '#fff',
-    marginTop: 5,
   },
   buttonGrid: {
     flexDirection: 'row',
@@ -199,10 +175,5 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginTop: 10,
     lineHeight: 20,
-  },
-  scrollContent: {
-    flexGrow: 1,
-    justifyContent: 'flex-start',
-    paddingBottom: 20,
   },
 });

@@ -17,10 +17,18 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import axios from './axiosInstance';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { getUserIdFromToken } from '../utils/tokenUtils';
+import { useNavigation } from '@react-navigation/native';
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
-export default function ConsulteEmploisTemps({ navigation }) {
+// Fonctions de calcul responsive
+const getResponsiveSize = (size) => Math.max(size, screenWidth * 0.04);
+const getResponsiveHeight = (size) => Math.max(size, screenHeight * 0.06);
+const getResponsivePadding = (size) => Math.max(size, screenWidth * 0.05);
+const getResponsiveMargin = (size) => Math.max(size, screenHeight * 0.02);
+
+export default function ConsulteEmploisTemps({ navigation: navigationProp }) {
+  const navigation = navigationProp || useNavigation();
   const [loading, setLoading] = useState(true);
   const fadeAnim = useState(new Animated.Value(0))[0];
   const [selectedDay, setSelectedDay] = useState(0);
@@ -238,7 +246,10 @@ export default function ConsulteEmploisTemps({ navigation }) {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <MaterialIcons name="calendar-today" size={28} color="#4cc6f1" />
+        <TouchableOpacity onPress={() => navigation.goBack()}>
+          <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
+        </TouchableOpacity>
+        <MaterialIcons name="calendar-today" size={28} color="#4cc6f1" style={{ marginLeft: 8 }} />
         <Text style={styles.headerTitle}>Emploi du Temps</Text>
         <TouchableOpacity style={styles.refreshButton} onPress={refreshSchedule}>
           <MaterialIcons name="refresh" size={24} color="#fff" />
