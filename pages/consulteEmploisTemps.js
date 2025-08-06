@@ -19,6 +19,8 @@ import axios from './axiosInstance';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import { getUserIdFromToken } from '../utils/tokenUtils';
 import { useNavigation } from '@react-navigation/native';
+import { handleError, showErrorAlert } from '../utils/errorHandler';
+
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
@@ -69,47 +71,23 @@ export default function ConsulteEmploisTemps({ navigation: navigationProp }) {
       const userId = await getUserIdFromToken();
       const response = await axios.get(`users/${userId}`);
       const userData = response.data;
-      
+  
       setUserData(userData);
       setIsStudent(
         userData.classe_details !== null && 
         userData.filiere_details !== null
       );
     } catch (error) {
-      console.error('Erreur lors de la récupération des données utilisateur:', error);
-      
-      // Gestion spécifique des erreurs de réseau
-      if (error.isNetworkError) {
-        Alert.alert(
-          'Erreur de connexion',
-          'Vérifiez votre connexion internet et réessayez.',
-          [{ text: 'OK' }]
-        );
-      } else if (error.response && error.response.status === 401) {
-        Alert.alert(
-          'Erreur',
-          'Session expirée. Veuillez vous reconnecter.',
-          [
-            {
-              text: 'OK',
-              onPress: () => navigation.navigate('Login')
-            }
-          ]
-        );
-      } else {
-        Alert.alert(
-          'Erreur',
-          'Impossible de charger les données utilisateur. Veuillez vous reconnecter.',
-          [
-            {
-              text: 'OK',
-              onPress: () => navigation.navigate('Login')
-            }
-          ]
-        );
+      const { message, type } = handleError(error, 'consulte.getUserData');
+      showErrorAlert('Erreur', message);
+  
+      // Redirection si authentification expirée
+      if (type === 'AUTHENTICATION') {
+        navigation.navigate('Login');
       }
     }
   };
+  
 
   const isCacheValid = () => {
     if (!lastUpdate) return false;
@@ -118,65 +96,57 @@ export default function ConsulteEmploisTemps({ navigation: navigationProp }) {
 
   const loadScheduleForDay = async (day) => {
     try {
-      // Vérifier si les données sont dans le cache et si le cache est encore valide
       if (scheduleCache[day] && isCacheValid()) {
         setScheduleData(scheduleCache[day]);
         setLoading(false);
         return;
       }
-
-      // Si pas dans le cache ou cache expiré, charger depuis l'API
       await fetchSchedule(day);
     } catch (error) {
-      console.error('Erreur lors du chargement de l\'emploi du temps:', error);
-      Alert.alert('Erreur', 'Impossible de charger l\'emploi du temps');
+      const { message } = handleError(error, 'consulte.loadScheduleForDay');
+      showErrorAlert('Erreur', message);
     }
   };
+  
 
   const fetchSchedule = async (day) => {
     try {
       setLoading(true);
+  
       const endpoint = isStudent ? 'horaires/etudiant/' : 'horaires/professeur/';
       const response = await axios.get(`${endpoint}?jour=${day}`);
-      
+  
       if (response.data.error) {
         throw new Error(response.data.error);
       }
-      
-      // Transformer les données reçues dans le format attendu par le composant
+  
       const formattedData = response.data.map(horaire => ({
         time: `${formatTime(horaire.time_start_course)} - ${formatTime(horaire.time_end_course)}`,
         course: horaire.module_details?.name || 'Module non spécifié',
         room: horaire.salle || 'Salle non spécifiée',
-        type: horaire.type_cours || 'Cours'
+        type: horaire.type_cours || 'Cours',
       }));
-
-      // Mettre à jour le cache
+  
       setScheduleCache(prevCache => ({
         ...prevCache,
-        [day]: formattedData
+        [day]: formattedData,
       }));
       setLastUpdate(Date.now());
       setScheduleData(formattedData);
     } catch (error) {
-      console.error('Erreur lors de la récupération de l\'emploi du temps:', error);
-      
-      // Gestion spécifique des erreurs de réseau
-      if (error.isNetworkError) {
-        Alert.alert('Erreur de connexion', 'Vérifiez votre connexion internet et réessayez.');
-      } else if (error.response && error.response.status === 401) {
-        Alert.alert('Erreur', 'Session expirée. Veuillez vous reconnecter.');
-      } else if (error.response && error.response.status === 500) {
-        Alert.alert('Erreur', 'Problème avec le serveur. Veuillez réessayer plus tard.');
-      } else {
-        const errorMessage = error.response?.data?.error || 'Impossible de charger l\'emploi du temps';
-        Alert.alert('Erreur', errorMessage);
+      const { message, type } = handleError(error, 'consulte.fetchSchedule');
+      showErrorAlert('Erreur', message);
+  
+      if (type === 'AUTHENTICATION') {
+        navigation.navigate('Login');
       }
+  
       setScheduleData([]);
     } finally {
       setLoading(false);
     }
   };
+  
 
   const refreshSchedule = async () => {
     // Forcer le rechargement des données en ignorant le cache

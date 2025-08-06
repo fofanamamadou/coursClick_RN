@@ -30,6 +30,17 @@ export default function InfosUtiles() {
       ]
     },
     {
+      title: "Reconnaissance Faciale (Scan du Visage)",
+      icon: "face",
+      content: [
+        "• Cette fonctionnalité est réservée uniquement aux étudiants pour la validation de présence.",
+        "• Accédez à cette fonctionnalité via l'icône visage en haut à droite de l'accueil.",
+        "• Prenez une photo nette de votre visage pour une reconnaissance optimale.",
+        "• Les données sont envoyées de façon sécurisée au serveur pour vérification.",
+        "• En cas de problème, contactez le support technique."
+      ]
+    },
+    {
       title: "Emploi du temps",
       icon: "calendar-today",
       content: [

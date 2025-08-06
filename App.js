@@ -13,17 +13,20 @@ import InfosUtiles from './pages/infosUtiles';
 import SignalerEvenement from './pages/signalerEvenement';
 import ConsulterPresence from './pages/consultationPresence';
 import LoginScreen from './pages/login';
-import ForgotPassword from './pages/forgotPassword';
+
 import AuthLoadingScreen from './pages/authLoading';
 import ConsulteEmploisTemps from './pages/consulteEmploisTemps';
 import CustomDrawer from './components/customDrawer';
-import ScanFace from './pages/scanFace';
+
+import ValidatePresence from './pages/validatePresence';
 
 // Components
 import NetworkStatus from './components/NetworkStatus';
 
 // Utils
 import { initializeNetworkMonitoring } from './utils/networkUtils';
+import { AuthProvider } from './contexts/AuthContext';
+import { ToastProvider } from './contexts/ToastContext'; // Importer le ToastProvider
 
 const Drawer = createDrawerNavigator();
 const Stack = createNativeStackNavigator();
@@ -110,17 +113,21 @@ export default function App() {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <PaperProvider>
-        <NavigationContainer>
-          <NetworkStatus />
-          <Stack.Navigator screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="AuthLoading" component={AuthLoadingScreen} />
-            <Stack.Screen name="Welcome" component={Welcome} />
-            <Stack.Screen name="Login" component={LoginScreen} />
-            <Stack.Screen name="forgotpassword" component={ForgotPassword} />
-            <Stack.Screen name="Main" component={DrawerNavigation} />
-            <Stack.Screen name="ScanFace" component={ScanFace} />
-          </Stack.Navigator>
-        </NavigationContainer>
+        <AuthProvider>
+          <ToastProvider>
+            <NavigationContainer>
+              <NetworkStatus />
+              <Stack.Navigator screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="AuthLoading" component={AuthLoadingScreen} />
+                <Stack.Screen name="Welcome" component={Welcome} />
+                <Stack.Screen name="Login" component={LoginScreen} />
+                
+                <Stack.Screen name="Main" component={DrawerNavigation} />
+                <Stack.Screen name="ValidatePresence" component={ValidatePresence} />
+              </Stack.Navigator>
+            </NavigationContainer>
+          </ToastProvider>
+        </AuthProvider>
       </PaperProvider>
     </GestureHandlerRootView>
   );

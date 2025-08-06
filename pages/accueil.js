@@ -4,12 +4,14 @@ import { useNavigation } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
+import { useAuth } from '../contexts/AuthContext'; // Importer useAuth
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 export default function Accueil() {
   const navigation = useNavigation();
   const insets = useSafeAreaInsets();
+  const { userRoles } = useAuth(); // Récupérer le rôle de l'utilisateur
 
   const handleButtonPress = (screenName, buttonName) => {
     try {
@@ -35,24 +37,60 @@ export default function Accueil() {
 
         {/* Boutons carrés */}
         <View style={styles.buttonGrid}>
-          <TouchableOpacity 
-            style={styles.gridButton} 
-            onPress={() => handleButtonPress('Présence', 'la liste de présence')}
-            activeOpacity={0.7}
-          >
-            <MaterialIcons name="list" size={32} color="#fff" />
-            <Text style={styles.buttonText}>Consultez la liste de présence</Text>
-          </TouchableOpacity>
+          {/* Boutons spécifiques aux professeurs */}
+          {userRoles.includes('PROFESSOR') && (
+            <>
+              <TouchableOpacity 
+                style={styles.gridButton} 
+                onPress={() => handleButtonPress('Présence', 'la liste de présence')}
+                activeOpacity={0.7}
+              >
+                <MaterialIcons name="list" size={32} color="#fff" />
+                <Text style={styles.buttonText}>Consultez la liste de présence</Text>
+              </TouchableOpacity>
 
-          <TouchableOpacity 
-            style={styles.gridButton}
-            activeOpacity={0.7}
-            onPress={() => Alert.alert('Info', 'Fonctionnalité en cours de développement')}
-          >
-            <MaterialIcons name="file-upload" size={32} color="#fff" />
-            <Text style={styles.buttonText}>Exportez la liste de présence</Text>
-          </TouchableOpacity>
+              {/* <TouchableOpacity 
+                style={styles.gridButton}
+                activeOpacity={0.7}
+                onPress={() => Alert.alert('Info', 'Fonctionnalité en cours de développement')}
+              >
+                <MaterialIcons name="file-upload" size={32} color="#fff" />
+                <Text style={styles.buttonText}>Exportez la liste de présence</Text>
+              </TouchableOpacity> */}
 
+              <TouchableOpacity 
+                style={styles.gridButton} 
+                onPress={() => handleButtonPress('Planning', 'la validation de cours')}
+                activeOpacity={0.7}
+              >
+                <MaterialIcons name="check-circle" size={32} color="#fff" />
+                <Text style={styles.buttonText}>Valider un cours</Text>
+              </TouchableOpacity>
+            </>
+          )}
+
+          {/* Boutons spécifiques aux étudiants */}          {userRoles.includes('STUDENT') && (            <>
+              <TouchableOpacity 
+                style={styles.gridButton} 
+                onPress={() => handleButtonPress('ValidatePresence', 'la validation de présence')}
+                activeOpacity={0.7}
+              >
+                <MaterialIcons name="check-circle-outline" size={32} color="#fff" />
+                <Text style={styles.buttonText}>Valider ma présence</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity 
+                style={styles.gridButton} 
+                onPress={() => handleButtonPress('Événement', 'le signalement d\'événement')}
+                activeOpacity={0.7}
+              >
+                <MaterialIcons name="report-problem" size={32} color="#fff" />
+                <Text style={styles.buttonText}>Signalez un événement</Text>
+              </TouchableOpacity>
+            </>
+          )}
+
+          {/* Boutons communs */}
           <TouchableOpacity 
             style={styles.gridButton} 
             onPress={() => handleButtonPress('emplois', 'l\'emploi du temps')}
@@ -60,24 +98,6 @@ export default function Accueil() {
           >
             <FontAwesome5 name="calendar-alt" size={32} color="#fff" />
             <Text style={styles.buttonText}>Consultez l'emploi du temps</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.gridButton} 
-            onPress={() => handleButtonPress('Événement', 'le signalement d\'événement')}
-            activeOpacity={0.7}
-          >
-            <MaterialIcons name="report-problem" size={32} color="#fff" />
-            <Text style={styles.buttonText}>Signalez un événement</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity 
-            style={styles.gridButton} 
-            onPress={() => handleButtonPress('Planning', 'la validation de cours')}
-            activeOpacity={0.7}
-          >
-            <MaterialIcons name="check-circle" size={32} color="#fff" />
-            <Text style={styles.buttonText}>Valider un cours</Text>
           </TouchableOpacity>
 
           <TouchableOpacity 
@@ -98,14 +118,6 @@ export default function Accueil() {
         activeOpacity={0.7}
       >
         <MaterialIcons name="menu" size={24} color="#fff" />
-      </TouchableOpacity>
-      {/* Bouton scan visage à droite */}
-      <TouchableOpacity
-        style={[styles.menuButton, { top: insets.top + 10, right: 20, left: undefined }]}
-        onPress={() => navigation.navigate('ScanFace')}
-        activeOpacity={0.7}
-      >
-        <MaterialIcons name="face" size={24} color="#fff" />
       </TouchableOpacity>
     </SafeAreaView>
   );

@@ -1,128 +1,93 @@
-import React, { useState, useEffect } from 'react';
-import { 
-  View, 
-  Text, 
-  StyleSheet, 
-  FlatList, 
-  TouchableOpacity, 
-  ActivityIndicator, 
-  Alert,
-  Image,
-  Animated,
-  Easing,
-  Dimensions,
-  SafeAreaView
+import React, { useState, useEffect, useCallback } from 'react';
+import {
+  View, Text, StyleSheet, FlatList,
+  TouchableOpacity, ActivityIndicator,
+  Animated, Easing,
+  Dimensions, SafeAreaView,
+  RefreshControl
 } from 'react-native';
+
 import { useNavigation } from '@react-navigation/native';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
+import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
+import axiosInstance from './axiosInstance';
+import { useToast } from '../contexts/ToastContext';
 
-const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
+const { width: screenWidth } = Dimensions.get('window');
 
 export default function ConsulterPresence({ navigation: navigationProp }) {
   const navigation = navigationProp || useNavigation();
+  const [refreshing, setRefreshing] = useState(false);
   const [presences, setPresences] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [date] = useState(new Date());
   const fadeAnim = useState(new Animated.Value(0))[0];
+  const [date] = useState(new Date());
+  const { showToast } = useToast();
 
-  // Mock data amélioré
-  const mockPresences = [
-    {
-      id: 1,
-      student_name: 'Zeinab',
-      status: 'Présent',
-      time: '09:00',
-      avatar: 'https://scontent-cdg4-1.xx.fbcdn.net/v/t1.6435-9/131432252_271882734686926_77417288855113451_n.jpg?stp=dst-jpg_s960x960_tt6&_nc_cat=108&ccb=1-7&_nc_sid=cc71e4&_nc_eui2=AeEjhNXOkwv6IRzrXdUYcERc6oMjHX9eSXzqgyMdf15JfGKl51KOcqjnguJAmpElJK76ay7hlxHdRq_wp3vQE1i5&_nc_ohc=EHdUoAftydoQ7kNvwHQgQSU&_nc_oc=AdkJb96ip5UjoFgw0b0pob5BImQCt9VSeLGcX1LB2q_iH9bZJFXlz5WfO1EtMDlzTmQZhINY4akWc3Yk9t_Nklux&_nc_zt=23&_nc_ht=scontent-cdg4-1.xx&_nc_gid=XA-ku7FKJxtRlyGoDVByQg&oh=00_AfKAd5WvY5No7Sa4_yFSfVhOFuRgt1iU_7Vh0OuQn-R3fw&oe=6843F0FC'
-    },
-    {
-      id: 2,
-      student_name: 'Miss',
-      status: 'Retard',
-      time: '09:15',
-      avatar: 'https://scontent-cdg4-3.xx.fbcdn.net/v/t39.30808-1/468794366_1058157079392817_3800892915258126365_n.jpg?stp=dst-jpg_s200x200_tt6&_nc_cat=106&ccb=1-7&_nc_sid=e99d92&_nc_eui2=AeEDpPior2P1httTOkNZLKmbo65q-2PDLbGjrmr7Y8MtscY94NdStlO5AcEXMlFlVmNAkuXEjRRn0TdBd9TKM5y_&_nc_ohc=4op8jkrwxQwQ7kNvwE6t2Bf&_nc_oc=Admr-aH8px5nUFzOJkPCyimReSYIpZrZshv02ddvIALkO3f3BOLaEhCcMj2KKi97_YwripImMQvHJb0jcjuXe6Uy&_nc_zt=24&_nc_ht=scontent-cdg4-3.xx&_nc_gid=XA-ku7FKJxtRlyGoDVByQg&oh=00_AfLTnbtHxIPVTTeP2njna4TgQ-365a5x_6sH5cmeVZxCiw&oe=682259B92'
-    },
-    {
-      id: 3,
-      student_name: 'Mr Beast',
-      status: 'Absent',
-      time: '--:--',
-      avatar: 'https://www.facebook.com/photo/?fbid=839106100917662&set=a.243356280492650&__cft__[0]=AZX1EJ3cHEF2cLlNFrjkUzJIVe-somhmdtzDKfaRS6NT_ai1F5cRJQM5vOIKc2YvAjIRmlzCUlMgXnnRBNB2mwqRO4Qwe_sntlabTok8cQGE0Ysy18IPWMyC89FWm0HYV23hyL2tvXKo--Nced9vmAAtCz0v03nm2CDRzzSIegOwLM9MUZ3ru6f7X63fGq63JhQLGUt83zoccInMT_4xmR4pTFcBvn2cehi28Mxna2nU1w&__tn__=EH-y-R'
-    },
-    {
-      id: 4,
-      student_name: 'Sophie Martin',
-      status: 'Présent',
-      time: '08:55',
-      avatar: 'https://i.pravatar.cc/150?img=4'
-    },
-    {
-      id: 5,
-      student_name: 'Lucie Bernard',
-      status: 'Absent',
-      time: '--:--',
-      avatar: 'https://i.pravatar.cc/150?img=5'
+  const fetchPresences = useCallback(async () => {
+    try {
+      const response = await axiosInstance.get('presences/today/');
+      setPresences(response.data);
+    } catch (error) {
+      showToast(error.message, 'error');
+    } finally {
+      setLoading(false);
+      setRefreshing(false);
     }
-  ];
+  }, [showToast]);
 
   useEffect(() => {
+    fetchPresences();
     Animated.timing(fadeAnim, {
       toValue: 1,
-      duration: 1000,
+      duration: 800,
       easing: Easing.ease,
       useNativeDriver: true
     }).start();
+  }, [fetchPresences, fadeAnim]);
 
-    setTimeout(() => {
-      setPresences(mockPresences);
-      setLoading(false);
-    }, 1500);
-  }, []);
+  const onRefresh = useCallback(() => {
+    setRefreshing(true);
+    fetchPresences();
+  }, [fetchPresences]);
 
-  const handleExportPDF = () => {
-    Alert.alert('Export PDF', 'Fonctionnalité à implémenter');
+  const renderItem = ({ item }) => {
+    const studentName = `${item.first_name} ${item.last_name}`;
+    const status = item.status;
+
+    const statusColors = {
+      'Présent': { bg: '#d4edda', color: '#2e7d32' },
+      'Absent': { bg: '#f8d7da', color: '#c62828' },
+      'Retard': { bg: '#fff3cd', color: '#f9a825' },
+    };
+
+    const { bg, color } = statusColors[status] || { bg: '#e0e0e0', color: '#424242' };
+
+    return (
+      <Animated.View style={[styles.card, { opacity: fadeAnim }]}>
+        <View style={styles.infoContainer}>
+          <Text style={styles.name}>{studentName}</Text>
+          <Text style={styles.meta}>{item.classe} - {item.filiere}</Text>
+        </View>
+        <View style={[styles.statusBox, { backgroundColor: bg }]}>
+          <Text style={[styles.statusText, { color }]}>{status}</Text>
+        </View>
+      </Animated.View>
+    );
   };
 
-  const renderItem = ({ item }) => (
-    <Animated.View style={[styles.card, { opacity: fadeAnim }]}>
-      <Image
-        source={{ uri: item.avatar }}
-        style={styles.avatar}
-      />
-      <View style={styles.info}>
-        <Text style={styles.name}>{item.student_name}</Text>
-        <View style={styles.statusContainer}>
-          <View style={[
-            styles.statusIndicator,
-            {
-              backgroundColor:
-                item.status === 'Présent' ? '#28a74544' :
-                item.status === 'Absent' ? '#dc354544' : '#ffc10744'
-            }
-          ]}>
-            <Text style={[
-              styles.status,
-              {
-                color:
-                  item.status === 'Présent' ? '#28a745' :
-                  item.status === 'Absent' ? '#dc3545' : '#ffc107'
-              }
-            ]}>
-              {item.status}
-            </Text>
-          </View>
-        </View>
-      </View>
-      <View style={styles.timeContainer}>
-        <Text style={styles.timeLabel}>HORAIRE</Text>
-        <Text style={styles.time}>{item.time}</Text>
-      </View>
-    </Animated.View>
+  const EmptyState = () => (
+    <View style={styles.emptyStateContainer}>
+      <MaterialCommunityIcons name="calendar-clock" size={80} color="#00BCD4" />
+      <Text style={styles.emptyStateText}>Aucun cours en session</Text>
+      <Text style={styles.emptyStateSubText}>Il n'y a pas de liste de présence à afficher pour le moment.</Text>
+    </View>
   );
 
   if (loading) {
     return (
       <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color="#00FFFF" />
+        <ActivityIndicator size="large" color="#00BCD4" />
         <Text style={styles.loadingText}>Chargement des données...</Text>
       </View>
     );
@@ -133,20 +98,29 @@ export default function ConsulterPresence({ navigation: navigationProp }) {
       <View style={styles.container}>
         <View style={styles.header}>
           <TouchableOpacity onPress={() => navigation.goBack()}>
-            <MaterialIcons name="arrow-back" size={28} color="#4cc6f1" />
+            <MaterialIcons name="arrow-back" size={28} color="#00BCD4" />
           </TouchableOpacity>
           <Text style={styles.title}>Liste de Présence</Text>
-          <View style={styles.dateContainer}>
-            <Text style={styles.dateDay}>{date.toLocaleDateString('fr-FR', { weekday: 'long' })}</Text>
-            <Text style={styles.date}>{date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}</Text>
-          </View>
         </View>
+        <View style={styles.dateContainer}>
+            <Text style={styles.dateDay}>
+              {date.toLocaleDateString('fr-FR', { weekday: 'long' })}
+            </Text>
+            <Text style={styles.date}>
+              {date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+            </Text>
+        </View>
+
         <FlatList
           data={presences}
           renderItem={renderItem}
-          keyExtractor={item => item.id.toString()}
-          contentContainerStyle={styles.listContent}
+          keyExtractor={(item) => item.id.toString()}
+          contentContainerStyle={presences.length === 0 ? styles.emptyListContainer : styles.listContent}
           showsVerticalScrollIndicator={false}
+          ListEmptyComponent={!loading && <EmptyState />}
+          refreshControl={
+            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#00BCD4']} tintColor="#00BCD4" />
+          }          
         />
       </View>
     </SafeAreaView>
@@ -156,22 +130,21 @@ export default function ConsulterPresence({ navigation: navigationProp }) {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#001b48',
+    backgroundColor: '#0a192f',
   },
   container: {
     flex: 1,
-    backgroundColor: '#001b48',
     paddingHorizontal: 20,
     paddingTop: 24,
   },
   loadingContainer: {
     flex: 1,
-    backgroundColor: '#001b48',
+    backgroundColor: '#0a192f',
     justifyContent: 'center',
     alignItems: 'center',
   },
   loadingText: {
-    color: '#cccccc',
+    color: '#ccc',
     marginTop: 16,
     fontSize: 16,
     fontWeight: '500',
@@ -180,81 +153,91 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   title: {
-    color: '#4cc6f1',
-    fontSize: 20,
+    color: '#00BCD4',
+    fontSize: 22,
     fontWeight: 'bold',
-    marginBottom: 16,
+    marginVertical: 12,
   },
   dateContainer: {
     flexDirection: 'row',
     justifyContent: 'space-between',
   },
   dateDay: {
-    color: '#4cc6f1',
+    color: '#00BCD4',
     fontSize: 16,
     fontWeight: '600',
   },
   date: {
-    color: '#cccccc',
+    color: '#ccc',
     fontSize: 14,
   },
   card: {
     flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    backgroundColor: '#3333cc',
-    borderRadius: 12,
-    padding: 20,
+    backgroundColor: '#112240',
+    borderRadius: 14,
+    padding: 16,
     marginBottom: 12,
-    minHeight: 80,
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.15,
-    shadowRadius: 8,
-    elevation: 4,
+    shadowOpacity: 0.2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowRadius: 6,
+    elevation: 3,
   },
-  avatar: {
-    width: 60,
-    height: 60,
-    borderRadius: 30,
-    marginRight: 20,
-  },
-  info: {
+  infoContainer: {
     flex: 1,
+    justifyContent: 'center',
   },
   name: {
     fontSize: 18,
     fontWeight: '600',
     color: '#fff',
-    marginBottom: 8,
+    marginBottom: 4,
   },
-  statusContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
+  meta: {
+    fontSize: 13,
+    color: '#90caf9',
   },
-  statusIndicator: {
-    paddingHorizontal: 16,
+  statusBox: {
+    paddingHorizontal: 12,
     paddingVertical: 4,
     borderRadius: 8,
   },
-  status: {
+  statusText: {
     fontSize: 14,
     fontWeight: 'bold',
   },
-  timeContainer: {
-    alignItems: 'flex-end',
-  },
-  timeLabel: {
-    fontSize: 12,
-    color: '#cccccc',
-    fontWeight: '500',
-    marginBottom: 4,
-  },
-  time: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    color: '#4cc6f1',
-  },
   listContent: {
     paddingBottom: 24,
+  },
+  emptyListContainer: {
+    flexGrow: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  emptyStateContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 40,
+  },
+  emptyStateText: {
+    fontSize: 18,
+    fontWeight: 'bold',
+    color: '#fff',
+    marginTop: 16,
+    textAlign: 'center',
+  },
+  emptyStateSubText: {
+    fontSize: 14,
+    color: '#ccc',
+    marginTop: 8,
+    textAlign: 'center',
+    lineHeight: 20,
+  },
+  refreshIcon: {
+    marginLeft: 'auto',
+    padding: 5,
   },
 });

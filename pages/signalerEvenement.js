@@ -5,7 +5,6 @@ import {
   TextInput,
   TouchableOpacity,
   StyleSheet,
-  Alert,
   ActivityIndicator,
   ScrollView,
   Platform,
@@ -17,11 +16,14 @@ import DateTimePicker from '@react-native-community/datetimepicker';
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import axios from "./axiosInstance";
 import { useNavigation } from '@react-navigation/native';
+import { useToast } from "../contexts/ToastContext";
+import { handleError } from "../utils/errorHandler";
 
 const { width: screenWidth, height: screenHeight } = Dimensions.get('window');
 
 export default function SignalerEvenement() {
   const navigation = useNavigation();
+  const { showToast } = useToast();
   const [type, setType] = useState("absence");
   const [motif, setMotif] = useState("");
   const [dateDebut, setDateDebut] = useState("");
@@ -157,7 +159,7 @@ export default function SignalerEvenement() {
       }
 
       if (result.errorCode) {
-        Alert.alert("Erreur", `Erreur lors de la sélection: ${result.errorMessage || 'Erreur inconnue'}`);
+        showToast(`Erreur de sélection: ${result.errorMessage || 'Erreur inconnue'}`, "error");
         return;
       }
 
@@ -172,7 +174,7 @@ export default function SignalerEvenement() {
       }
     } catch (err) {
       console.error('Erreur lors de la sélection du document:', err);
-      Alert.alert("Erreur", "Impossible de sélectionner le document. Vérifiez les permissions de l'application.");
+      showToast("Impossible de sélectionner le document. Vérifiez les permissions.", "error");
     }
   };
 
@@ -202,10 +204,7 @@ export default function SignalerEvenement() {
         });
       }
 
-      Alert.alert(
-        "Succès",
-        `Votre ${type === "absence" ? "absence" : "retard"} a été enregistré avec succès`
-      );
+      showToast(`Votre ${type === "absence" ? "absence" : "retard"} a été enregistré.`, "success");
       // Reset form
       setMotif("");
       setDateDebut("");
@@ -214,22 +213,7 @@ export default function SignalerEvenement() {
       setHeureFin("");
       setJustificationDoc(null);
     } catch (error) {
-      // Gestion spécifique des erreurs de réseau
-      if (error.isNetworkError) {
-        Alert.alert("Erreur de connexion", error.message);
-        return;
-      }
-      
-      if (error.response && error.response.status === 400) {
-        Alert.alert("Erreur", "Données invalides. Vérifiez vos informations.");
-      } else if (error.response && error.response.status === 500) {
-        Alert.alert("Erreur", "Problème avec le serveur. Veuillez réessayer plus tard.");
-      } else {
-        Alert.alert(
-          "Erreur",
-          error.response?.data?.message || "Une erreur est survenue lors de l'enregistrement"
-        );
-      }
+      showToast(error.message, "error");
     } finally {
       setLoading(false);
     }

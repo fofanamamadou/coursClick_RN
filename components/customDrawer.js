@@ -331,14 +331,7 @@ export default function CustomDrawer() {
     <ScrollView style={styles.container}>
       <View style={styles.userSection}>
         <View style={styles.avatarContainer}>
-          {userData.photo ? (
-            <Image 
-              source={{ uri: userData.photo }} 
-              style={styles.avatar} 
-            />
-          ) : (
             <MaterialIcons name="account-circle" size={80} color="#00FFFF" />
-          )}
         </View>
         <Text style={styles.userName}>{userData.first_name} {userData.last_name}</Text>
         <Text style={styles.userEmail}>{userData.email}</Text>

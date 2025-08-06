@@ -7,8 +7,16 @@ import FontAwesome5 from 'react-native-vector-icons/FontAwesome5';
 import Ionicons from 'react-native-vector-icons/Ionicons';
 import MaterialCommunityIcons from 'react-native-vector-icons/MaterialCommunityIcons';
 import RetryButton from '../components/RetryButton';
+import { Linking } from 'react-native';
 import { useNavigation } from '@react-navigation/native';
+import { Modal } from 'react-native';
+import Geolocation from 'react-native-geolocation-service';
+import { PermissionsAndroid, Platform } from 'react-native';
 import { SafeAreaView } from 'react-native';
+import QRCode from 'react-native-qrcode-svg';
+
+
+
 
 import {
   View,
@@ -32,6 +40,14 @@ const getResponsivePadding = (size) => Math.max(size, width * 0.05);
 const getResponsiveMargin = (size) => Math.max(size, height * 0.02);
 
 export default function Planning() {
+  //Pour le temps du code de presence
+  const [timeLeft, setTimeLeft] = useState(null);
+
+  //Pour modal avec code de presnce
+  const [modalVisible, setModalVisible] = useState(false);
+  const [presenceCode, setPresenceCode] = useState(null);
+  const [codeExpiration, setCodeExpiration] = useState(null);
+
   const [plannings, setPlannings] = useState([]);
   //Animation  
   const [fadeAnim] = useState(new Animated.Value(0));
@@ -55,6 +71,27 @@ export default function Planning() {
   
     fetchData();
   }, []);
+
+  useEffect(() => {
+    if (!codeExpiration) return;
+  
+    const interval = setInterval(() => {
+      const now = new Date();
+      const secondsLeft = Math.max(
+        0,
+        Math.floor((new Date(codeExpiration) - now) / 1000)
+      );
+      setTimeLeft(secondsLeft);
+  
+      if (secondsLeft <= 0) {
+        clearInterval(interval);
+        setModalVisible(false); // Ferme automatiquement le modal à expiration
+      }
+    }, 1000);
+  
+    return () => clearInterval(interval);
+  }, [codeExpiration]);
+  
   
   
   const getPlannings = async () => {
@@ -82,6 +119,123 @@ export default function Planning() {
       setRefreshing(false);
     }
   };
+
+
+  //Fonction pour generer le code de presence des etudiants
+  const lancerAppel = async (planningId) => {
+    try {
+      const token = await AsyncStorage.getItem("access_token");
+  
+      // TODO: Récupérer la localisation GPS ici
+      const { latitude, longitude } = await getCurrentLocation();
+  
+      const response = await axios.post(
+        "session/create/",
+        {
+          planning_id: planningId,
+          latitude,
+          longitude
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+  
+      setPresenceCode(response.data.code);
+      setCodeExpiration(new Date(response.data.end_time));
+      setModalVisible(true);
+
+    } catch (error) {
+      console.error("Erreur lors de la création de la session :", error);
+    
+      if (error.response) {
+        console.log("🔥 error.response.data", error.response.data);
+        console.log("🔥 error.response.status", error.response.status);
+      } else if (error.request) {
+        console.log("⚠️ Aucune réponse. Requête envoyée :", error.request);
+      } else {
+        console.log("❌ Erreur inconnue :", error.message);
+      }
+    
+      Alert.alert("Erreur", "Impossible de générer le code de présence.");
+    }    
+  };
+
+
+  //Fonction pour recuperer la localisation
+
+  const getCurrentLocation = async () => {
+    return new Promise(async (resolve, reject) => {
+      try {
+        if (Platform.OS === 'android') {
+          const hasPermission = await PermissionsAndroid.check(
+            PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION
+          );
+  
+          if (!hasPermission) {
+            const status = await PermissionsAndroid.request(
+              PermissionsAndroid.PERMISSIONS.ACCESS_FINE_LOCATION,
+              {
+                title: "Permission de localisation requise",
+                message:
+                  "Cette application a besoin d'accéder à votre position pour générer le code de présence.",
+                buttonNeutral: "Demander plus tard",
+                buttonNegative: "Annuler",
+                buttonPositive: "OK",
+              }
+            );
+  
+            if (status === PermissionsAndroid.RESULTS.DENIED) {
+              Alert.alert("Permission refusée", "Autorisez la localisation pour lancer l'appel.");
+              return reject("Permission refusée");
+            }
+  
+            if (status === PermissionsAndroid.RESULTS.NEVER_ASK_AGAIN) {
+              Alert.alert(
+                "Permission bloquée",
+                "La localisation a été définitivement bloquée. Veuillez l'activer dans les paramètres de l'application.",
+                [
+                  {
+                    text: "Annuler",
+                    style: "cancel",
+                  },
+                  {
+                    text: "Ouvrir les paramètres",
+                    onPress: () => {
+                      Linking.openSettings(); // 👉 redirige l'utilisateur vers les paramètres
+                    },
+                  },
+                ]
+              );
+              return reject("Permission bloquée");
+            }
+          }
+        }
+  
+        Geolocation.getCurrentPosition(
+          (position) => {
+            resolve({
+              latitude: position.coords.latitude,
+              longitude: position.coords.longitude,
+            });
+          },
+          (error) => {
+            console.error("Erreur de géolocalisation :", error.message);
+            reject(error.message);
+          },
+          { enableHighAccuracy: true, timeout: 15000, maximumAge: 10000 }
+        );
+      } catch (e) {
+        reject(e.message);
+      }
+    });
+  };
+  
+  
+
+  
 
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
@@ -166,20 +320,30 @@ export default function Planning() {
           <MaterialIcons name="check" size={24} color="#fff" style={styles.buttonIcon} />
           <Text style={styles.buttonText}>Valider le cours</Text>
         </TouchableOpacity>
+        
       )}
+      <TouchableOpacity
+        style={[styles.button, { backgroundColor: '#f39c12' }]}
+        onPress={() => lancerAppel(item.id)}
+      >
+        <Ionicons name="qr-code-outline" size={24} color="#fff" style={styles.buttonIcon} />
+        <Text style={styles.buttonText}>Lancer l'appel</Text>
+      </TouchableOpacity>
+
     </Animated.View>
   );
   
   const EmptyState = () => (
-    <View style={styles.emptyStateContainer}>
+    <ScrollView 
+      contentContainerStyle={styles.emptyStateContainer}
+      refreshControl={
+        <RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={['#4cc6f1']} tintColor="#4cc6f1" />
+      }
+    >
       <MaterialCommunityIcons name="calendar-blank" size={80} color="#4cc6f1" />
       <Text style={styles.emptyStateText}>Aucun cours planifié</Text>
       <Text style={styles.emptyStateSubText}>Revenez plus tard pour voir vos prochains cours</Text>
-      <TouchableOpacity style={styles.refreshButton} onPress={onRefresh}>
-        <MaterialIcons name="refresh" size={24} color="#fff" />
-        <Text style={styles.refreshButtonText}>Actualiser</Text>
-      </TouchableOpacity>
-    </View>
+    </ScrollView>
   );
 
   const ErrorState = () => (
@@ -229,6 +393,38 @@ export default function Planning() {
           />
         )}
       </View>
+
+
+      {/* Modal pour le code */}
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={modalVisible}
+        onRequestClose={() => setModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            <Text style={styles.modalTitle}>Code de présence</Text>
+
+            <QRCode value={presenceCode || ''} size={180} />
+
+            <Text style={styles.modalCode}>{presenceCode}</Text>
+
+            <Text style={styles.modalInfo}>
+              Temps restant : {Math.floor(timeLeft / 60)}:{String(timeLeft % 60).padStart(2, '0')}
+            </Text>
+
+            <TouchableOpacity
+              style={styles.modalButton}
+              onPress={() => setModalVisible(false)}
+            >
+              <Text style={styles.modalButtonText}>Fermer</Text>
+            </TouchableOpacity>
+
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
@@ -389,4 +585,49 @@ const styles = StyleSheet.create({
     color: '#cccccc',
     marginTop: 16,
   },
+
+
+  // Style pour model de code genere
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  modalContainer: {
+    width: '80%',
+    backgroundColor: '#fff',
+    padding: 24,
+    borderRadius: 12,
+    alignItems: 'center',
+  },
+  modalTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    marginBottom: 12,
+    color: '#001b48',
+  },
+  modalCode: {
+    fontSize: 36,
+    fontWeight: 'bold',
+    color: '#4cc6f1',
+    marginVertical: 12,
+  },
+  modalInfo: {
+    fontSize: 14,
+    color: '#666',
+    marginBottom: 20,
+  },
+  modalButton: {
+    backgroundColor: '#4cc6f1',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+  },
+  modalButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  
 });

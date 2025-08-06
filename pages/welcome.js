@@ -62,8 +62,8 @@ export default function Welcome() {
 
           <View style={styles.featuresContainer}>
             <View style={styles.featureItem}>
-              <MaterialIcons name="face" size={28} color="#00FFFF" />
-              <Text style={styles.featureText}>Reconnaissance faciale</Text>
+              <MaterialIcons name="check-circle" size={28} color="#00FFFF" />
+              <Text style={styles.featureText}>Validation de présence</Text>
             </View>
             <View style={styles.featureItem}>
               <MaterialIcons name="schedule" size={28} color="#00FFFF" />
@@ -75,12 +75,21 @@ export default function Welcome() {
             </View>
           </View>
 
-          <TouchableOpacity 
+          {/* <TouchableOpacity 
             style={styles.startButton}
             onPress={() => {
               navigation.navigate('Login');
             }}
+            activeOpacity={0.7}
+          > */}
+          <TouchableOpacity 
+            style={styles.startButton}
+            onPress={() => {
+              console.log("Redirection vers Login");
+              navigation.navigate('Login');
+            }}
           >
+
             <Text style={styles.startButtonText}>Commencer</Text>
             <MaterialIcons name="arrow-forward" size={28} color="#001b48" />
           </TouchableOpacity>
@@ -195,6 +204,7 @@ const styles = StyleSheet.create({
     left: -width * 0.2,
     right: -width * 0.2,
     height: height * 0.4,
+    pointerEvents: 'none', 
   },
   circle: {
     position: 'absolute',

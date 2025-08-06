@@ -12,23 +12,34 @@ import {
   Dimensions,
   Alert,
   SafeAreaView,
-  ActivityIndicator
+  ActivityIndicator,
+  Modal
 } from "react-native";
 import MaterialIcons from 'react-native-vector-icons/MaterialIcons';
 import Feather from 'react-native-vector-icons/Feather';
 import axios from "./axiosInstance";
 import { useAuth } from "../contexts/AuthContext"; // Importer useAuth
 import { useNavigation } from "@react-navigation/native";
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { useToast } from '../contexts/ToastContext'; // Importer useToast
+import { handleError } from '../utils/errorHandler';
 
 // Obtenir les dimensions de l'écran
 const { width, height } = Dimensions.get("window");
+const isSmallScreen = height < 700;
+
+// Je retire la fonction getUserIdFromToken ici, elle est centralisée dans utils/tokenUtils.js
 
 const LoginScreen = () => {
   const { login } = useAuth(); // Utiliser le hook useAuth
+  const { showToast } = useToast(); // Utiliser le hook useToast
   const [credentials, setCredentials] = useState({ email: "", password: "" });
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false); // Ajouter un état de chargement
   const navigation = useNavigation();
+  const [isModalVisible, setModalVisible] = useState(false);
+  const [forgotPasswordEmail, setForgotPasswordEmail] = useState("");
+  const [isForgotPasswordLoading, setIsForgotPasswordLoading] = useState(false);
 
   const handleLogin = async () => {
     const emailFormat = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -44,27 +55,37 @@ const LoginScreen = () => {
         email: credentials.email,
         password: credentials.password,
       });
+      console.log('LoginScreen: API response:', response.data);
 
       // Appeler la fonction login du contexte avec les tokens
       await login(response.data);
-
+      navigation.replace('Main');
       Alert.alert("Succès", "Connexion réussie !");
-      // La redirection est maintenant gérée par le AuthContext
+      // La redirection est maintenant gérée ici
 
     } catch (error) {
-      console.log(error);
-      
-      if (error.isNetworkError) {
-        Alert.alert("Erreur de connexion", error.message);
-      } else if (error.response && error.response.status === 401) {
-        Alert.alert("Erreur", "Identifiants incorrects.");
-      } else if (error.response && error.response.status === 500) {
-        Alert.alert("Erreur", "Problème avec le serveur. Veuillez réessayer plus tard.");
-      } else {
-        Alert.alert("Erreur", "Une erreur est survenue. Veuillez réessayer.");
-      }
+      // L'erreur a déjà été traitée par l'intercepteur, on l'affiche simplement.
+      showToast(error.message, 'error');
     } finally {
       setIsLoading(false); // Désactiver le chargement
+    }
+  };
+
+  const handleForgotPassword = async () => {
+    if (!forgotPasswordEmail) {
+      showToast("Veuillez entrer votre adresse e-mail.", "error");
+      return;
+    }
+
+    try {
+      setIsForgotPasswordLoading(true);
+      await axios.post("reset-password", { email: forgotPasswordEmail });
+      showToast("Un nouveau mot de passe a été envoyé à votre adresse e-mail.", "success");
+      setModalVisible(false);
+    } catch (error) {
+      showToast(error.message, "error");
+    } finally {
+      setIsForgotPasswordLoading(false);
     }
   };
 
@@ -128,7 +149,7 @@ const LoginScreen = () => {
             )}
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => navigation.navigate("forgotpassword")}
+          <TouchableOpacity onPress={() => setModalVisible(true)}
             style={styles.forgotButton}
             activeOpacity={0.7}
             disabled={isLoading}
@@ -139,6 +160,53 @@ const LoginScreen = () => {
           </TouchableOpacity>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <Modal
+        animationType="slide"
+        transparent={true}
+        visible={isModalVisible}
+        onRequestClose={() => {
+          setModalVisible(!isModalVisible);
+        }}
+      >
+        <View style={styles.centeredView}>
+          <View style={styles.modalView}>
+            <Text style={styles.modalText}>Mot de passe oublié</Text>
+            <Text style={styles.modalSubtitle}>
+              Renseignez votre adresse e-mail. Un mot de passe temporaire vous sera envoyé. Consultez votre boîte mail (y compris les spams).
+            </Text>
+
+            <View style={styles.inputGroup}>
+              <Text style={styles.icon}>📧</Text>
+              <TextInput
+                placeholder="Adresse e-mail"
+                value={forgotPasswordEmail}
+                onChangeText={setForgotPasswordEmail}
+                style={styles.input}
+                keyboardType="email-address"
+                autoCapitalize="none"
+                placeholderTextColor="#aaa"
+              />
+            </View>
+
+            <TouchableOpacity style={styles.button} onPress={handleForgotPassword} disabled={isForgotPasswordLoading}>
+              {isForgotPasswordLoading ? (
+                <ActivityIndicator color="#fff" />
+              ) : (
+                <Text style={styles.buttonText}>Recevoir un mot de passe</Text>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              style={[styles.button, styles.buttonClose]}
+              onPress={() => setModalVisible(!isModalVisible)}
+            >
+              <Text style={styles.textStyle}>Fermer</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 };
@@ -155,101 +223,139 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     alignItems: "center",
     justifyContent: "center",
-    padding: 50,
+    padding: 24,
   },
+
   logo: {
-    width: width * 0.45,
-    height: width * 0.45,
+    width: width * (isSmallScreen ? 0.45 : 0.6),
+    height: width * (isSmallScreen ? 0.45 : 0.6),
     resizeMode: "contain",
-    marginBottom: 40,
+    marginBottom: isSmallScreen ? 24 : 32,
   },
+  
   headerText: {
-    fontSize: 22,
+    fontSize: 20,
     color: '#4cc6f1',
-    marginBottom: 40,
+    marginBottom: 32,
     textAlign: "center",
-    fontWeight: "bold",
-    letterSpacing: 0.5,
-    lineHeight: 28,
+    fontWeight: "600",
   },
   inputWrapper: {
     width: "100%",
-    marginBottom: 30,
+    marginBottom: 20,
   },
   label: {
     color: '#fff',
-    marginBottom: 12,
-    fontSize: 18,
-    fontWeight: "600",
+    marginBottom: 8,
+    fontSize: 16,
+    fontWeight: "500",
     marginLeft: 8,
   },
   inputContainer: {
     flexDirection: 'row',
     alignItems: 'center',
     backgroundColor: '#f8f9fa',
-    borderRadius: 16,
-    paddingHorizontal: 24,
-    paddingVertical: 4,
-    borderWidth: 2,
+    borderRadius: 12,
+    paddingHorizontal: 16,
+    minHeight: 44,
+    borderWidth: 1.5,
     borderColor: '#4cc6f1',
-    minHeight: 60,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.15,
-    shadowRadius: 6,
-    elevation: 3,
   },
   inputIcon: {
-    marginRight: 16,
+    marginRight: 12,
   },
   input: {
     flex: 1,
     backgroundColor: 'transparent',
     borderWidth: 0,
-    fontSize: 18,
+    fontSize: 16,
     color: '#001b48',
-    paddingVertical: 18,
-    paddingHorizontal: 0,
+    paddingVertical: 12,
   },
   eyeButton: {
-    padding: 8,
-    borderRadius: 8,
+    padding: 6,
   },
   button: {
     width: "100%",
     backgroundColor: '#00CFFF',
-    paddingVertical: 20,
-    borderRadius: 16,
+    paddingVertical: 14,
+    borderRadius: 10,
     alignItems: "center",
-    marginVertical: 30,
-    minHeight: 60,
-    shadowColor: '#4cc6f1',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.4,
-    shadowRadius: 12,
-    elevation: 8,
+    marginTop: 24,
+    minHeight: 48,
+    elevation: 6,
   },
   buttonText: {
     color: '#001b48',
-    fontSize: 22,
-    fontWeight: "bold",
-    letterSpacing: 0.5,
+    fontSize: 18,
+    fontWeight: "600",
   },
   forgotButton: {
     alignSelf: 'center',
-    marginTop: -15,
+    marginTop: 8,
     paddingVertical: 10,
-    paddingHorizontal: 20,
   },
   forgotText: {
     color: '#fff',
-    fontSize: 16,
+    fontSize: 14,
     textAlign: "center",
-    lineHeight: 22,
   },
   reset: {
     color: '#00CFFF',
     textDecorationLine: "underline",
-    fontWeight: "600",
+    fontWeight: "500",
+  },
+  centeredView: {
+    flex: 1,
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 22
+  },
+  modalView: {
+    margin: 20,
+    backgroundColor: "white",
+    borderRadius: 20,
+    padding: 35,
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOffset: {
+      width: 0,
+      height: 2
+    },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 5
+  },
+  buttonClose: {
+    backgroundColor: "#2196F3",
+  },
+  textStyle: {
+    color: "white",
+    fontWeight: "bold",
+    textAlign: "center"
+  },
+  modalText: {
+    marginBottom: 15,
+    textAlign: "center"
+  },
+  modalSubtitle: {
+    color: '#000',
+    fontSize: 14,
+    textAlign: 'center',
+    marginBottom: 30,
+    lineHeight: 20,
+  },
+  inputGroup: {
+    position: "relative",
+    marginBottom: 20,
+  },
+  icon: {
+    position: "absolute",
+    left: 15,
+    top: "50%",
+    transform: [{ translateY: -10 }],
+    fontSize: 16,
+    color: '#001b48',
   },
 });
+

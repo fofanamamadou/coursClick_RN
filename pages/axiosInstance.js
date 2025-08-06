@@ -1,9 +1,10 @@
 import axios from "axios";
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as NavigationService from '../navigation/NavigationService';
-import { checkConnectivityBeforeRequest, getNetworkErrorMessage } from '../utils/networkUtils';
+import { checkConnectivityBeforeRequest } from '../utils/networkUtils';
+import { handleError, ErrorType } from '../utils/errorHandler';
 
-const BASE_URL = "http://192.168.1.8:8000/api/v1/";
+const BASE_URL = "http://192.168.1.32:8000/api/v1/";
 
 const axiosInstance = axios.create({
   baseURL: BASE_URL,
@@ -27,88 +28,79 @@ const processQueue = (error, token = null) => {
   failedQueue = [];
 };
 
-// Intercepteur de requête avec vérification de connectivité
+// Intercepteur de requête
 axiosInstance.interceptors.request.use(
   async (config) => {
-    try {
-      // Vérifier la connectivité avant chaque requête
-      await checkConnectivityBeforeRequest();
-      
-      const accessToken = await AsyncStorage.getItem("access_token");
-      if (accessToken) {
-        config.headers.Authorization = `Bearer ${accessToken}`;
-      }
-      return config;
-    } catch (error) {
-      // Si pas de connectivité, rejeter avec un message clair
-      const networkError = new Error(getNetworkErrorMessage(error));
-      networkError.isNetworkError = true;
-      return Promise.reject(networkError);
+    await checkConnectivityBeforeRequest();
+    
+    const accessToken = await AsyncStorage.getItem("access_token");
+    if (accessToken) {
+      config.headers.Authorization = `Bearer ${accessToken}`;
     }
+    return config;
   },
   (error) => {
-    return Promise.reject(error);
+    // Gérer les erreurs de configuration de la requête
+    const handledError = handleError(error, 'axios.interceptor.request');
+    return Promise.reject(handledError);
   }
 );
 
+// Intercepteur de réponse
 axiosInstance.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
+    const handledError = handleError(error, 'axios.interceptor.response');
 
-    // Gestion des erreurs de réseau
-    if (error.isNetworkError || !error.response) {
-      const networkError = new Error(getNetworkErrorMessage(error));
-      networkError.isNetworkError = true;
-      return Promise.reject(networkError);
-    }
+    // Si l'erreur est une erreur d'authentification (401)
+    if (handledError.type === ErrorType.AUTHENTICATION && !originalRequest._retry) {
+      if (isRefreshing) {
+        try {
+          const token = await new Promise((resolve, reject) => {
+            failedQueue.push({ resolve, reject });
+          });
+          originalRequest.headers.Authorization = `Bearer ${token}`;
+          return axiosInstance(originalRequest);
+        } catch (err) {
+          return Promise.reject(err);
+        }
+      }
 
-    // Si l'erreur n'est pas 401 ou la requête a déjà été retentée
-    if (error.response?.status !== 401 || originalRequest._retry) {
-      return Promise.reject(error);
-    }
+      originalRequest._retry = true;
+      isRefreshing = true;
 
-    if (isRefreshing) {
       try {
-        const token = await new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject });
+        const refreshToken = await AsyncStorage.getItem("refresh_token");
+        if (!refreshToken) {
+          throw new Error("No refresh token found");
+        }
+
+        const response = await axios.post(`${BASE_URL}token/refresh/`, {
+          refresh: refreshToken,
         });
-        originalRequest.headers.Authorization = `Bearer ${token}`;
+
+        const { access: newAccessToken } = response.data;
+        await AsyncStorage.setItem("access_token", newAccessToken);
+        
+        axiosInstance.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
+        originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
+        
+        processQueue(null, newAccessToken);
         return axiosInstance(originalRequest);
-      } catch (err) {
-        return Promise.reject(err);
+      } catch (refreshError) {
+        processQueue(refreshError, null);
+        await AsyncStorage.clear();
+        NavigationService.reset('Login');
+        // Retourner une erreur gérée pour le rafraîchissement
+        return Promise.reject(handleError(refreshError, 'axios.token.refresh'));
+      } finally {
+        isRefreshing = false;
       }
     }
 
-    originalRequest._retry = true;
-    isRefreshing = true;
-
-    try {
-      const refreshToken = await AsyncStorage.getItem("refresh_token");
-      if (!refreshToken) {
-        throw new Error("No refresh token found");
-      }
-
-      const response = await axios.post(`${BASE_URL}token/refresh/`, {
-        refresh: refreshToken,
-      });
-
-      const { access: newAccessToken } = response.data;
-      await AsyncStorage.setItem("access_token", newAccessToken);
-      
-      axiosInstance.defaults.headers.common.Authorization = `Bearer ${newAccessToken}`;
-      originalRequest.headers.Authorization = `Bearer ${newAccessToken}`;
-      
-      processQueue(null, newAccessToken);
-      return axiosInstance(originalRequest);
-    } catch (refreshError) {
-      processQueue(refreshError, null);
-      await AsyncStorage.clear();
-      NavigationService.reset('Login');
-      return Promise.reject(refreshError);
-    } finally {
-      isRefreshing = false;
-    }
+    // Pour toutes les autres erreurs, rejeter l'erreur gérée
+    return Promise.reject(handledError);
   }
 );
 

@@ -1,7 +1,7 @@
 import React, { createContext, useState, useContext, useEffect } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as NavigationService from '../navigation/NavigationService';
-import jwtDecode from 'jwt-decode';
+import { jwtDecode } from 'jwt-decode';
 import axios from '../pages/axiosInstance'; // Importer l'instance d'axios
 
 const AuthContext = createContext(null);
@@ -10,6 +10,7 @@ export const AuthProvider = ({ children }) => {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [userToken, setUserToken] = useState(null);
+  const [userRoles, setUserRoles] = useState([]); 
 
   // Fonction pour configurer le token dans les headers d'axios
   const setAuthHeader = (token) => {
@@ -22,41 +23,31 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const checkAuthState = async () => {
-      try {
-        const accessToken = await AsyncStorage.getItem('access_token');
-        if (accessToken) {
-          const decoded = jwtDecode(accessToken);
-          const currentTime = Date.now() / 1000;
-          
-          if (decoded.exp > currentTime) {
-            setUserToken(accessToken);
-            setIsAuthenticated(true);
-            setAuthHeader(accessToken); // Configurer le header au démarrage
-          } else {
-            // Essayer de rafraîchir le token s'il est expiré
-            await refreshToken();
-          }
-        }
-      } catch (error) {
-        console.error('Error checking auth state:', error);
-        await logout(); // Déconnexion en cas d'erreur
-      } finally {
-        setIsLoading(false);
-      }
+      // Force logout on every app start
+      await logout();
+      setIsLoading(false);
     };
     checkAuthState();
   }, []);
 
   const login = async (tokens) => {
     try {
+      console.log('AuthContext: login function called with tokens:', tokens);
       await AsyncStorage.setItem('access_token', tokens.access);
       await AsyncStorage.setItem('refresh_token', tokens.refresh);
       setUserToken(tokens.access);
       setIsAuthenticated(true);
       setAuthHeader(tokens.access); // Configurer le header après le login
-      NavigationService.navigate('Main'); // Rediriger après le login
+
+      const decodedToken = jwtDecode(tokens.access);
+      console.log('AuthContext: Decoded token:', decodedToken);
+      const roles = Array.isArray(decodedToken.roles) ? decodedToken.roles : [];
+      console.log('AuthContext: Extracted roles:', roles);
+      setUserRoles(roles);
+
+
     } catch (error) {
-      console.error('Error during login:', error);
+      console.error('AuthContext: Error during login:', error);
       throw error;
     }
   };
@@ -67,6 +58,7 @@ export const AuthProvider = ({ children }) => {
       await AsyncStorage.removeItem('refresh_token');
       setUserToken(null);
       setIsAuthenticated(false);
+      setUserRoles([]); // Réinitialiser le rôle lors de la déconnexion
       setAuthHeader(null); // Supprimer le header après le logout
       NavigationService.navigate('Login');
     } catch (error) {
@@ -91,6 +83,13 @@ export const AuthProvider = ({ children }) => {
       setUserToken(access);
       setIsAuthenticated(true);
       setAuthHeader(access); // Mettre à jour le header avec le nouveau token
+
+      // Décoder le nouveau token pour obtenir le rôle
+      const decodedToken = jwtDecode(access);
+      const roles = Array.isArray(decodedToken.roles) ? decodedToken.roles : [];
+      setUserRoles(roles);
+
+
       return access;
     } catch (error) {
       console.error('Error refreshing token:', error);
@@ -104,6 +103,7 @@ export const AuthProvider = ({ children }) => {
       isAuthenticated,
       isLoading,
       userToken,
+      userRoles, // Exposer le rôle de l'utilisateur
       login,
       logout,
       refreshToken,
