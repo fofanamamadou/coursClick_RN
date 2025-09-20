@@ -1,5 +1,5 @@
 {
-  "name": "fliprojet",
+  "name": "coursclick",
   "version": "0.0.1",
   "private": true,
   "scripts": {
@@ -19,6 +19,8 @@
     "@react-navigation/native": "^7.1.14",
     "@react-navigation/native-stack": "^7.3.21",
     "axios": "^1.10.0",
+    "date-fns": "^4.1.0",
+    "expo-document-picker": "^14.0.7",
     "invariant": "^2.2.4",
     "jwt-decode": "^4.0.0",
     "react": "19.1.0",

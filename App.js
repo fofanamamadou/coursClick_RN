@@ -5,28 +5,25 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { Provider as PaperProvider } from 'react-native-paper';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
-// Pages
-import Welcome from './pages/welcome';
-import Accueil from './pages/accueil';
-import Planning from './pages/planning';
-import InfosUtiles from './pages/infosUtiles';
-import SignalerEvenement from './pages/signalerEvenement';
-import ConsulterPresence from './pages/consultationPresence';
-import LoginScreen from './pages/login';
-
-import AuthLoadingScreen from './pages/authLoading';
-import ConsulteEmploisTemps from './pages/consulteEmploisTemps';
-import CustomDrawer from './components/customDrawer';
-
-import ValidatePresence from './pages/validatePresence';
+import Welcome from './src/screens/auth/WelcomeScreen';
+import HomeScreen from './src/screens/common/HomeScreen';
+import PlanningScreen from './src/screens/teacher/PlanningScreen';
+import UsefulInfoScreen from './src/screens/common/UsefulInfoScreen';
+import AbsencesScreen from './src/screens/student/AbsencesScreen';
+import PresenceScreen from './src/screens/teacher/PresenceScreen';
+import LoginScreen from './src/screens/auth/LoginScreen';
+import AuthLoadingScreen from './src/screens/auth/AuthLoadingScreen';
+import TimetableScreen from './src/screens/common/TimetableScreen';
+import CustomDrawer from './src/components/customDrawer';
+import ValidatePresenceScreen from './src/screens/student/ValidatePresenceScreen';
 
 // Components
-import NetworkStatus from './components/NetworkStatus';
+import NetworkStatus from './src/components/NetworkStatus';
 
 // Utils
-import { initializeNetworkMonitoring } from './utils/networkUtils';
-import { AuthProvider } from './contexts/AuthContext';
-import { ToastProvider } from './contexts/ToastContext'; // Importer le ToastProvider
+import { initializeNetworkMonitoring } from './src/utils/networkUtils';
+import { AuthProvider } from './src/contexts/AuthContext';
+import { ToastProvider } from './src/contexts/ToastContext'; // Importer le ToastProvider
 
 const Drawer = createDrawerNavigator();
 const Stack = createNativeStackNavigator();
@@ -54,42 +51,42 @@ function DrawerNavigation() {
     >
       <Drawer.Screen 
         name="accueil" 
-        component={Accueil}
+        component={HomeScreen}
         options={{
           drawerLabel: 'Accueil',
         }}
       />
       <Drawer.Screen 
         name="Planning" 
-        component={Planning}
+        component={PlanningScreen}
         options={{
           drawerLabel: 'Planning',
         }}
       />
       <Drawer.Screen 
         name="Présence" 
-        component={ConsulterPresence}
+        component={PresenceScreen}
         options={{
           drawerLabel: 'Liste de présence',
         }}
       />
       <Drawer.Screen 
-        name="Événement" 
-        component={SignalerEvenement}
+        name="Absences" 
+        component={AbsencesScreen}
         options={{
-          drawerLabel: 'Signaler un événement',
+          drawerLabel: 'Mes Absences',
         }}
       />
       <Drawer.Screen 
         name="emplois" 
-        component={ConsulteEmploisTemps}
+        component={TimetableScreen}
         options={{
           drawerLabel: 'Emploi du temps',
         }}
       />
       <Drawer.Screen 
         name="infosUtiles" 
-        component={InfosUtiles}
+        component={UsefulInfoScreen}
         options={{
           drawerLabel: 'Infos utiles',
         }}
@@ -123,7 +120,7 @@ export default function App() {
                 <Stack.Screen name="Login" component={LoginScreen} />
                 
                 <Stack.Screen name="Main" component={DrawerNavigation} />
-                <Stack.Screen name="ValidatePresence" component={ValidatePresence} />
+                <Stack.Screen name="ValidatePresence" component={ValidatePresenceScreen} />
               </Stack.Navigator>
             </NavigationContainer>
           </ToastProvider>
